@@ -1,0 +1,120 @@
+[
+  {
+    "point": "원천",
+    "fragment": "01-source-tables.sql",
+    "anchors": [
+      {
+        "path": "sql/01-source.sql",
+        "search": "CREATE TABLE orders ("
+      },
+      {
+        "path": "sql/01-source.sql",
+        "search": "ALTER TABLE orders REPLICA IDENTITY FULL;"
+      },
+      {
+        "path": "sql/01-source.sql",
+        "search": "CREATE PUBLICATION cdc_lab FOR TABLE orders, payments, refunds;"
+      }
+    ]
+  },
+  {
+    "point": "Debezium",
+    "fragment": "02-connector-topics.txt",
+    "anchors": [
+      {
+        "path": "scripts/configure.py",
+        "search": "\"table.include.list\": \"public.orders,public.payments,public.refunds\""
+      },
+      {
+        "path": "scripts/configure.py",
+        "search": "\"publication.name\": \"cdc_lab\""
+      }
+    ]
+  },
+  {
+    "point": "토픽",
+    "fragment": "02-connector-topics.txt",
+    "anchors": [
+      {
+        "path": "scripts/bootstrap.sh",
+        "search": "for table in orders payments refunds; do"
+      }
+    ]
+  },
+  {
+    "point": "Flink",
+    "fragment": "03-flink-bronze.sql",
+    "anchors": [
+      {
+        "path": "flink/ingest.sql.template",
+        "search": "CREATE TABLE IF NOT EXISTS lake.bronze.orders ("
+      },
+      {
+        "path": "flink/ingest.sql.template",
+        "search": "'topic-pattern'='cdc.public.(orders|payments|refunds)'"
+      },
+      {
+        "path": "flink/ingest.sql.template",
+        "search": "EXECUTE STATEMENT SET"
+      }
+    ]
+  },
+  {
+    "point": "Silver",
+    "fragment": "04-silver-models.py",
+    "anchors": [
+      {
+        "path": "scripts/pipeline.py",
+        "search": "MODELS = {"
+      },
+      {
+        "path": "scripts/pipeline.py",
+        "search": "CREATE TABLE IF NOT EXISTS lake.silver.{table}"
+      },
+      {
+        "path": "scripts/pipeline.py",
+        "search": "MERGE INTO lake.silver.{table}"
+      },
+      {
+        "path": "scripts/pipeline.py",
+        "search": "get_json_object(payload, '$.op')='d'"
+      }
+    ]
+  },
+  {
+    "point": "dbt sources",
+    "fragment": "05-dbt/sources-additions.yml",
+    "anchors": [
+      {
+        "path": "dbt/models/sources.yml",
+        "search": "  - name: silver"
+      },
+      {
+        "path": "dbt/models/sources.yml",
+        "search": "    tables:"
+      }
+    ]
+  },
+  {
+    "point": "dbt 모델·테스트",
+    "fragment": "05-dbt",
+    "anchors": [
+      {
+        "path": "dbt/models/silver/_silver__models.yml",
+        "search": "contract: {enforced: true}"
+      },
+      {
+        "path": "dbt/models/silver/dim_order.sql",
+        "search": "source('silver','orders')"
+      },
+      {
+        "path": "dbt/models/gold/mart_order_settlement.sql",
+        "search": "ref('dim_order')"
+      },
+      {
+        "path": "dbt/tests/settlement_balance.sql",
+        "search": "ref('mart_order_settlement')"
+      }
+    ]
+  }
+]

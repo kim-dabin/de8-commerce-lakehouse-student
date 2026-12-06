@@ -1,0 +1,64 @@
+version: 2
+models:
+- name: dim_product
+  description: One row per product that is not deleted.
+  config:
+    contract:
+      enforced: true
+    meta:
+      role: dimension
+  columns:
+  - name: product_id
+    data_type: string
+    description: Source product key.
+    tests:
+    - unique
+    - not_null
+  - name: product_name
+    data_type: string
+    description: Source product name.
+    tests:
+    - not_null
+- name: fct_price_offer
+  description: One row per non-deleted offer; stopped offers remain.
+  config:
+    contract:
+      enforced: true
+    meta:
+      role: fact
+  columns:
+  - name: offer_id
+    data_type: string
+    description: Source offer key.
+    tests:
+    - unique
+    - not_null
+  - name: product_id
+    data_type: string
+    description: Product linked to this offer.
+    tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_product')
+          field: product_id
+  - name: seller_id
+    data_type: string
+    description: Synthetic seller key.
+    tests:
+    - not_null
+  - name: price
+    data_type: bigint
+    description: Offer price in KRW.
+    tests:
+    - not_null
+  - name: status
+    data_type: string
+    description: Selling status; stopped means the row remains.
+    tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values:
+          - active
+          - stopped

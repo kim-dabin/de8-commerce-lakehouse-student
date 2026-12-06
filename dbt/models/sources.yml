@@ -1,0 +1,27 @@
+version: 2
+sources:
+  - name: silver
+    schema: silver
+    description: CDC current-state tables built by scripts/pipeline.py (one row per key, deletes kept as is_deleted). Not built by dbt.
+    tables:
+      - name: orders
+        config:
+          meta:
+            role: internal
+            created_by: scripts/pipeline.py
+            built_by_dbt: false
+        description: Current state of source orders (one row per order_id).
+      - name: payments
+        config:
+          meta:
+            role: internal
+            created_by: scripts/pipeline.py
+            built_by_dbt: false
+        description: Current state of source payments (one row per payment_id).
+      - name: refunds
+        config:
+          meta:
+            role: internal
+            created_by: scripts/pipeline.py
+            built_by_dbt: false
+        description: Current state of source refunds (one row per refund_id).

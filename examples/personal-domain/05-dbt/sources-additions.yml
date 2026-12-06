@@ -1,0 +1,21 @@
+version: 2
+sources:
+- name: silver
+  schema: silver
+  tables:
+  - name: products
+    description: Current CDC state of products; created by scripts/pipeline.py, not
+      dbt.
+    config:
+      meta:
+        role: internal
+        created_by: scripts/pipeline.py
+        built_by_dbt: false
+  - name: price_offers
+    description: Current CDC state of price_offers; created by scripts/pipeline.py,
+      not dbt.
+    config:
+      meta:
+        role: internal
+        created_by: scripts/pipeline.py
+        built_by_dbt: false

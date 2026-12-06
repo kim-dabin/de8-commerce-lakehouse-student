@@ -1,0 +1,25 @@
+version: 2
+models:
+- name: mart_product_lowest_price
+  description: Lowest active offer price and active offer count per product; null
+    price and zero count when no offers are active.
+  config:
+    contract:
+      enforced: true
+    meta:
+      role: mart
+  columns:
+  - name: product_id
+    data_type: string
+    description: Existing product key.
+    tests:
+    - unique
+    - not_null
+  - name: lowest_price
+    data_type: bigint
+    description: Minimum price among active offers in KRW; null if none.
+  - name: active_offer_count
+    data_type: bigint
+    description: Count of active offers; zero if none.
+    tests:
+    - not_null
