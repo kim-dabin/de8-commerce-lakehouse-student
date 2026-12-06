@@ -1,35 +1,27 @@
-# 8회 실습 안내
+# 회차별 실습 안내
 
-이 스터디는 Kafka·Spark·Docker·GitHub·S3·Airflow·Kubernetes의 기초를 다시 설명하는 과정이 아닙니다. 이미 배운 도구로 각자의 프로젝트를 설계하고, 새로 다루는 CDC·Flink·Iceberg·dbt를 연결합니다. 요구사항, 선택 이유, 운영에서 확인할 근거를 함께 다루고, 개인 구현과 기록은 회차 사이에 이어 갑니다.
+## 수업 형식
 
-- 1~3회차에는 공통 예제(`orders`·`payments`·`refunds`)로 수집과 적재를 익히고, 3회차 말에 개인 도메인과 원천 테이블 설계를 확정합니다.
-- 4회차부터는 각자의 도메인으로 Silver·Gold를 만들고, 공통 예제는 동작을 비교하는 기준으로 씁니다. 개인 프로젝트 주제를 통일하지 않습니다.
-- 수업은 120분(본편 100분 + 휴식 5분 + 예측·질의 15분)입니다. 강사가 실행하고 화면을 공유하며, 결과는 Lakehouse Explorer(조회 전용 웹 화면)에서 SQL로 확인합니다. 결과를 보기 전에 먼저 예측하고 실제 결과와 대조합니다.
+- 수업은 120분(본편 100분 + 휴식 5분 + 예측·질의 15분)입니다.
+- 강사가 실행하고 화면을 공유하며, 결과는 Lakehouse Explorer(조회 전용 웹 화면)에서 SQL로 확인합니다.
+- 결과를 보기 전에 먼저 예측하고 실제 결과와 대조합니다. 수업 중에는 Docker를 띄우거나 파일을 제출하지 않습니다.
 - 복습은 각자의 Docker 환경에서 합니다. 실행 방법은 [저장소 README](../README.md#개인-환경에서-실행하기), 복습 과제의 형식과 기한은 Discord 공지를 따릅니다.
 
-| 회차 | 수업에서 설계·검토할 것 | 남길 것 |
-|---|---|---|
-| 1회차 | CDC 선택 기준, 준실시간 OLAP·SSOT, Iceberg 내부 구조, 공통 예제 c/u/d를 Explorer로 확인 | 세 원천 테이블의 관계, 공통 예제 SQL·이벤트 예측 |
-| 2회차 | 공통 예제 PostgreSQL → Debezium → Kafka 수집, 초기 snapshot·WAL·key·before/after·op·LSN·tombstone | 수집 설정과 이벤트·Bronze·파일 대조 |
-| 3회차 | 공통 예제 Flink → Bronze 적재와 지연 측정, writer·checkpoint·commit, 개인 설계 확정 | 개인 도메인·원천 2~3테이블·키와 순서·변경/삭제 정책·토픽·후속 조인 키 |
-| 4회차 | 내 프로젝트의 현재 상태·중복 제거·최신 버전·삭제 규칙, Spark Silver MERGE | 개인 Silver 모델과 변경·중복 검증 |
-| 5회차 | 내 프로젝트의 지표·모델 의존성·검증 조건, dbt Gold와 테스트 | 개인 Gold 모델과 기대값 검증 |
-| 6회차 | 수정·삭제·소급 정정과 재처리·증분 범위, dbt 계약과 OpenMetadata 거버넌스 | 과거 정정·재처리 SQL과 전체 계산 결과 대조 |
-| 7회차 | Iceberg 유지보수(작은 파일 합치기·snapshot 만료·고아 파일 정리)와 파티션·쿼리, 전후 측정 | 같은 조건에서 파일·쿼리 지표의 전후 비교 |
-| 8회차 | Airflow 연동, 장애 복구, 운영 점검 | 남이 실행할 수 있는 코드와 검증·복구 기록 |
+## 8회 로드맵
 
-프로젝트 발표는 8회차 이후 별도 날짜에 진행합니다. 후반 회차의 튜닝·확장은 각자 구현하고 측정할 학습 목표이며, 참고 코드에 모두 구현돼 있다는 뜻은 아닙니다.
+- **1회차** — OT·아키텍처와 공통 예제 첫 추적: CDC 선택 기준, 준실시간 OLAP·SSOT, Iceberg 내부 구조, Explorer로 c/u/d 이력 확인
+- **2회차** — PostgreSQL → Debezium → Kafka 수집: WAL·publication·replica identity·snapshot, 이벤트의 key·before/after·op·LSN·tombstone
+- **3회차** — Flink → Iceberg Bronze: writer·checkpoint·commit, 개인 도메인·테이블 설계 확정
+- **4회차** — Spark SQL Silver: 중복 제거, 키별 최신 상태, MERGE (여기부터 내 도메인)
+- **5회차** — dbt Gold: 분석 모델과 데이터 테스트
+- **6회차** — 수정·삭제·소급 정정과 증분·재처리, dbt 계약과 OpenMetadata 거버넌스
+- **7회차** — Iceberg 유지보수와 성능: 작은 파일, 재작성, 파티션, 전후 측정
+- **8회차** — Airflow 연동, 장애 복구, 운영 점검
 
-## 1회차 — 개념·환경과 공통 예제 전체 구조
+1~3회차는 공통 예제로 원리를 익히고, 3회차 말에 각자의 도메인과 원천 테이블 설계를 확정합니다. 프로젝트 발표는 8회차 이후 별도 일정입니다.
 
-[1회차 수업 자료](session01/README.md) · [1회차 가이드](session01/student-guide.md) · [1회차 워크시트](session01/sql/student-worksheet.sql)
+## 회차 자료
 
-1. CDC를 고르는 이유와 운영 비용, 준실시간 OLAP·계층별 SSOT·Hot/Cold의 역할을 정리합니다.
-2. `orders(order_id)` → `payments(payment_id, order_id)` → `refunds(refund_id, payment_id)`의 관계와 전체 수집·분석 흐름을 파악합니다.
-3. 결제 100,000원에 환불 20,000원 입력 → 30,000원 정정 → 환불 행 삭제를 예측하고 원천 확인 SELECT를 작성합니다. 이 예제의 삭제는 환불 철회를 뜻합니다.
-4. Explorer에서 같은 키의 Bronze 이력과 Kafka 수집 위치를 조회해 원천 현재 상태와 대조합니다. 실제 파일 내용은 이어지는 수집·적재 수업에서 더 자세히 확인합니다.
-5. 수업 후 개인 환경에서 공통 예제를 실행합니다. 개인 테이블 DDL·DML은 이번 회차에 하지 않습니다.
+- [1회차 — CDC로 구축하는 준실시간 OLAP과 SSOT](session01/README.md)
 
-## 2회차 이후
-
-회차별 자료는 각 수업 전에 이 저장소에서 갱신하고 Discord로 알립니다.
+2회차 이후 자료는 각 수업 전에 이 저장소에 추가하고 Discord로 알립니다.

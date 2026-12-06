@@ -2,7 +2,7 @@
 -- 강사가 실행하고 화면을 공유합니다. 결과는 Lakehouse Explorer(조회 전용 웹 화면)에서 SQL로 확인합니다.
 -- 학생은 이 파일로 코드 읽기·SELECT 작성·c/u/d 예측을 합니다.
 -- 전체 파일을 실행하지 마세요. [B]는 PostgreSQL, [D]는 Spark SQL입니다.
--- my-r1은 예측용 이름입니다. 강사의 실제 CASE_ID-r1과 구분합니다.
+-- my-r1은 예측용 이름입니다. 시연 사례의 실제 환불 키(s01-demo-c-r1, s01-demo-u-r1, s01-demo-d-r1)와 구분합니다.
 -- 이름 / 학생 ID:
 
 -- [A] flink/ingest.sql.template 읽기 — 답은 주석으로 적습니다.
@@ -45,7 +45,7 @@ DELETE FROM refunds WHERE refund_id = 'my-r1';
 
 -- [D] Spark SQL 참고 — 이번 환불 키의 Bronze 이력만 조회합니다.
 -- 읽기용 예제이며 학생이 서버에 접속해 실행하는 과제가 아닙니다.
--- 실제 조회 시 my-r1을 강사의 CASE_ID-r1로 바꿉니다.
+-- 실제 조회 시 my-r1을 s01-demo-d-r1 같은 시연 사례의 환불 키로 바꿉니다.
 -- 공통 Bronze는 토픽마다 테이블 하나입니다. 환불 이력은 lake.bronze.refunds에 있습니다.
 SELECT get_json_object(payload, '$.op') AS op,
        get_json_object(payload, '$.before.amount') AS before_amount,

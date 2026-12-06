@@ -12,7 +12,7 @@
 
 ## FK로 연결된 행을 삭제하면 어떻게 되나요?
 
-현재 두 FK는 **`ON DELETE NO ACTION`, `NOT DEFERRABLE`**입니다. DDL에서 `ON DELETE`를 생략했기 때문에 기본 동작인 `NO ACTION`이 적용됩니다. 맥미니 원천 DB의 실제 제약도 같은 설정입니다.
+현재 두 FK는 **`ON DELETE NO ACTION`, `NOT DEFERRABLE`**입니다. [실제 DDL](../sql/01-source.sql)에서 `ON DELETE`를 생략했기 때문에 기본 동작인 `NO ACTION`이 적용됩니다.
 
 | 삭제하려는 행 | 현재 예제의 결과 |
 | --- | --- |

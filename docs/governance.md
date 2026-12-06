@@ -34,17 +34,17 @@ Spark에서는 `not_null` 같은 제약 조건이 강제되지 않는다(dbt-spa
 # 3. 브라우저: http://localhost:28585  (admin@open-metadata.org / admin, 로컬 실습용 기본값)
 ```
 
-원격 컴퓨터에서 실행 중이면 `ssh -N -L 28585:127.0.0.1:28585 <host>`로 터널을 연 뒤 접속한다. 토큰을 채운 수집 설정은 `.runtime/om/`(커밋하지 않음)에 만들어진다.
+토큰을 채운 수집 설정은 `.runtime/om/`(커밋하지 않음)에 만들어진다.
 
-메모리는 OM 서버·검색·DB를 합쳐 약 3 GB를 더 쓴다(2026-11-01 공통 환경 실측: 서버 1.3 GiB, Elasticsearch 1.4 GiB, DB 0.2 GiB). 수집 이미지(`openmetadata/ingestion:2.0.5`)는 7.7 GB라서 디스크 여유도 확인한다.
+OM 서버·Elasticsearch·DB가 함께 뜨므로 기본 스택보다 메모리를 더 쓴다. 수집 이미지(`openmetadata/ingestion:2.0.5`)도 크므로 디스크 여유를 먼저 확인한다.
 
 끄기: `./scripts/lab.sh -f compose.yaml -f compose.governance.yaml --profile governance stop om-server om-search om-db`
 
-## 확인한 결과 (2026-11-01 공통 환경 실측)
+## 확인할 결과
 
-- 메타데이터 수집 18건, dbt 수집 24건, 모두 성공.
-- 데이터 계약 5개(Silver core 3, Gold 2) 검증 `Success`. 예: `silver.fct_payment` schema 4/4, semantics 1/1.
-- 열 단위 리니지 예:
+- 메타데이터 수집과 dbt 수집이 모두 성공한다.
+- dbt 계약이 있는 Silver core·Gold 모델마다 OM 데이터 계약이 만들어지고 검증이 `Success`가 된다.
+- 모델 SQL에서 기대하는 열 단위 리니지 예:
   - `silver.orders.ordered_at` → `silver.dim_order.order_date`, `ordered_at`
   - `silver.fct_payment.status` → `silver.fct_refund.payment_status`
   - `silver.fct_payment.amount` → `gold.mart_order_settlement.paid`, `net_paid`
@@ -54,8 +54,8 @@ Spark에서는 `not_null` 같은 제약 조건이 강제되지 않는다(dbt-spa
 
 ## 한계와 선택
 
-- **OM 계약의 quality 항목은 비워 둔다.** dbt 테스트를 계약의 quality expectation으로 연결하면 OM이 파이프라인 서비스로 테스트를 다시 돌리려 하고, 이 실습은 Airflow를 띄우지 않아 검증이 `Aborted`가 된다(실측). dbt 테스트 결과는 dbt 수집으로 Data Quality 탭에 들어온다.
-- **`catalog.json`은 쓰지 않는다.** `dbt docs generate`가 Iceberg 테이블의 열 정보를 읽지 못해 비어 있다(실측: 노드 0개). 열 타입은 계약의 `data_type`과 Spark에서 직접 읽은 메타데이터로 채운다.
+- **OM 계약의 quality 항목은 비워 둔다.** dbt 테스트를 계약의 quality expectation으로 연결하면 OM이 파이프라인 서비스로 테스트를 다시 돌리려 하고, 이 실습은 Airflow를 띄우지 않아 검증이 `Aborted`가 된다. dbt 테스트 결과는 dbt 수집으로 Data Quality 탭에 들어온다.
+- **`catalog.json`은 쓰지 않는다.** `dbt docs generate`가 Iceberg 테이블의 열 정보를 읽지 못해 비어 있다. 열 타입은 계약의 `data_type`과 Spark에서 직접 읽은 메타데이터로 채운다.
 - **Spark Thrift 공유.** 공통 환경의 Spark Thrift는 `singleSession=true`다. OM 수집 뒤에도 현재 데이터베이스가 `default`로 남는 것을 확인했지만, 수업 중에는 수집을 돌리지 않는다.
 - **로그인 값.** `admin`/`admin`과 compose의 비밀값은 로컬 실습 기본값이다. 외부에 포트를 열지 않는다(`127.0.0.1`에만 바인드).
 

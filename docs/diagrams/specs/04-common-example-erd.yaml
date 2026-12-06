@@ -25,7 +25,7 @@ nodes:
     fontColor: '#172B46'
     fontStyle: 1
 - id: subtitle
-  label: PostgreSQL 원천 테이블 관계도 · 실제 DDL과 맥미니 FK 설정 기준
+  label: PostgreSQL 원천 테이블 관계도 · 실제 DDL 기준
   type: text
   bounds:
     x: 48

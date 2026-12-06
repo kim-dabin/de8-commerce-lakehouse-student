@@ -24,7 +24,7 @@ nodes:
     align: left
     fontStyle: 1
 - id: subtitle
-  label: 1회차는 원천 변경과 Bronze 기록을 대조한다. Spark·dbt는 후속 회차에 연결한다.
+  label: 1회차는 미리 적재된 세 사례(c/u/d)로 Bronze·Silver·Gold 결과를 한눈에 대조한다.
   type: text
   bounds:
     x: 48
@@ -53,7 +53,7 @@ nodes:
     초기 스냅샷 + WAL'
   type: service
   bounds:
-    x: 368
+    x: 352
     y: 224
     width: 208
     height: 112
@@ -66,9 +66,9 @@ nodes:
     테이블별 변경 이벤트'
   type: queue
   bounds:
-    x: 672
+    x: 640
     y: 224
-    width: 208
+    width: 256
     height: 112
   style:
     fontSize: 22
@@ -79,7 +79,7 @@ nodes:
     원문 + 전달 위치'
   type: service
   bounds:
-    x: 976
+    x: 992
     y: 224
     width: 208
     height: 112
@@ -89,13 +89,15 @@ nodes:
 - id: bronze
   label: 'Iceberg Bronze
 
-    변경 이력'
+    변경 이력
+
+    원천 사실 SSOT'
   type: database
   bounds:
     x: 1280
-    y: 224
+    y: 216
     width: 208
-    height: 112
+    height: 128
   style:
     fontSize: 22
   module: ingest
@@ -115,13 +117,15 @@ nodes:
 - id: silver
   label: 'Iceberg Silver
 
-    키별 현재 상태'
+    키별 현재 상태
+
+    엔티티 상태 SSOT'
   type: database
   bounds:
     x: 672
-    y: 536
+    y: 528
     width: 208
-    height: 112
+    height: 128
   style:
     fontSize: 22
   module: analytics
@@ -141,26 +145,30 @@ nodes:
 - id: gold
   label: 'Iceberg Gold
 
-    주문별 · 일별 마트'
+    주문별 · 일별 마트
+
+    공식 지표 SSOT'
   type: database
   bounds:
     x: 1280
-    y: 536
+    y: 528
     width: 208
-    height: 112
+    height: 128
   style:
     fontSize: 22
   module: analytics
 - id: query
-  label: '활용 테이블 조회
+  label: '조회 · 소비
 
-    후속 회차 검증'
+    (1회차 Explorer 대조 /
+
+    확장: Hot 서빙·BI·AI)'
   type: terminal
   bounds:
-    x: 1280
+    x: 1224
     y: 800
-    width: 208
-    height: 88
+    width: 320
+    height: 112
   style:
     fontSize: 22
 - id: example
@@ -173,17 +181,20 @@ nodes:
     u: 30,000원
 
     d: 원천 삭제'
-  type: text
+  type: card
   bounds:
-    x: 64
-    y: 504
+    x: 40
+    y: 496
     width: 256
-    height: 192
+    height: 200
   style:
     fontSize: 22
     align: left
+    dashed: true
+    fillColor: '#FFFFFF'
+    strokeColor: '#94A3B8'
 - id: scope
-  label: Bronze / Silver / Gold는 Iceberg 테이블의 논리 계층이다. 실제 파일은 같은 MinIO에 저장된다.
+  label: Bronze / Silver / Gold는 Iceberg 테이블의 논리 계층이다(세 계층 모두 Cold 정본). 실제 파일은 같은 SILO(서비스명 minio)에 저장된다.
   type: text
   bounds:
     x: 48
@@ -213,7 +224,7 @@ edges:
   style:
     fontSize: 18
   labelOffset:
-    x: -24
+    x: 0
     y: -24
 - from: cdc
   to: kafka
@@ -223,7 +234,7 @@ edges:
   style:
     fontSize: 18
   labelOffset:
-    x: -24
+    x: 0
     y: -24
 - from: kafka
   to: flink
@@ -233,7 +244,7 @@ edges:
   style:
     fontSize: 18
   labelOffset:
-    x: -24
+    x: 0
     y: -24
 - from: flink
   to: bronze
@@ -243,7 +254,7 @@ edges:
   style:
     fontSize: 18
   labelOffset:
-    x: -24
+    x: 0
     y: -24
 - from: bronze
   to: spark
@@ -304,7 +315,7 @@ edges:
     y: 0
 modules:
 - id: ingest
-  label: 1회차 · 원천 / Kafka / Bronze 대조
+  label: 실시간 수집 구간 (1~3회차 심화)
   style:
     fillColor: '#F1F5F9'
     strokeColor: '#94A3B8'

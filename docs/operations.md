@@ -2,7 +2,7 @@
 
 ## 실행 환경
 
-Linux ARM 컨테이너를 실행할 수 있는 Docker 환경을 사용한다. 저장소를 clone한 뒤 저장소 루트에서 아래 명령을 실행한다. 강사 서버에 접속하거나 강사 전용 VM·로컬 설정을 복사하지 않는다. 최초 환경 요건과 실행 순서는 [README](../README.md)를 함께 본다.
+Linux ARM 컨테이너를 실행할 수 있는 Docker 환경을 사용한다. 저장소를 clone한 뒤 저장소 루트에서 아래 명령을 실행한다. 최초 환경 요건과 실행 순서는 [README](../README.md)를 함께 본다.
 
 수업 중에는 강사 화면(Lakehouse Explorer)을 함께 보고, 수업 후 복습에서는 각자의 환경을 사용한다. 아래 접속 주소는 개인 환경의 localhost 기준이다.
 
@@ -19,20 +19,13 @@ cp .env.example .env
 
 `bootstrap.sh`는 Kafka 토픽, Debezium 커넥터, Iceberg 테이블과 최초 마트를 준비한다. 기존 RUNNING 작업에는 중복 제출하지 않는다. `stop.sh`는 savepoint를 남겨 종료하고 다음 `bootstrap.sh`에서 복원한다. 예고 없이 JobManager까지 사라진 경우에는 재생을 막고 명시적인 복구를 요구한다.
 
-환경 준비에 Silver·Gold 작업이 포함되더라도 1–2회차 복습에 해당 모델 구현을 추가하는 것은 아니다. 공통 예제 실행 범위는 각 회차 학생 가이드를 따른다.
+환경 준비에 Silver·Gold 작업이 포함되더라도 해당 모델 구현은 4회차 이후 내용이다. 공통 예제 실행 범위는 각 회차 README를 따른다.
 
-**`down -v`는 모든 실습 데이터를 지운다.** 일반 종료에는 사용하지 않는다. 원천·카탈로그·Kafka·MinIO 중 일부 볼륨만 초기화하면 서로 맞지 않는 상태가 되므로 독립적인 프로젝트 이름으로 새 환경을 만드는 편이 안전하다.
+**`down -v`는 모든 실습 데이터를 지운다.** 일반 종료에는 사용하지 않는다. 원천·카탈로그·Kafka·SILO(서비스명 minio) 중 일부 볼륨만 초기화하면 서로 맞지 않는 상태가 되므로 독립적인 프로젝트 이름으로 새 환경을 만드는 편이 안전하다.
 
-## MinIO 이미지 다운로드에서 `unauthorized`가 발생할 때
+## S3 호환 저장소
 
-기존 `quay.io/minio/minio`, `quay.io/minio/mc` 공개 이미지에 접근할 수 없어 신규 설치가 실패할 수 있다. 현재 `compose.yaml`은 MinIO의 커뮤니티 포크인 [SILO](https://github.com/pgsty/silo/releases/tag/RELEASE.2026-10-18T00-00-00Z)와 [mc](https://github.com/pgsty/mc/releases/tag/RELEASE.2026-10-18T00-00-00Z)를 사용하며, ARM64·AMD64 멀티 아키텍처 이미지 해시까지 고정한다.
-
-```bash
-git pull --ff-only
-./scripts/bootstrap.sh --build
-```
-
-이 경우 Docker 로그인 정보 초기화, `.env` 덮어쓰기, `down -v`는 필요하지 않다. 서비스 이름과 내부 S3 주소 `http://minio:9000`, `warehouse` 버킷은 유지된다. 기존 환경의 저장소 엔진도 바뀌므로 이미 데이터가 있는 환경은 `./scripts/stop.sh`로 계획된 종료 후 백업을 보관하고 업데이트한다. 신규 설치 검증이 기존 데이터의 업그레이드·다운그레이드 검증을 대신하지는 않는다.
+S3 호환 저장소는 MinIO 커뮤니티 포크인 [SILO](https://github.com/pgsty/silo)와 [mc](https://github.com/pgsty/mc) 이미지를 사용하며, `compose.yaml`에서 ARM64·AMD64 멀티 아키텍처 이미지 해시까지 고정한다. 서비스 이름과 내부 S3 주소 `http://minio:9000`, `warehouse` 버킷을 사용한다.
 
 ## UI와 SQL 접속
 
@@ -42,7 +35,7 @@ Docker 환경을 실행한 컴퓨터의 브라우저에서 아래 주소를 연�
 |---|---|
 | `http://localhost:28081` | Flink 작업·체크포인트 |
 | `http://localhost:28080` | Airflow — orchestration 프로필 실행 시 |
-| `http://localhost:29001` | MinIO — 로그인 값은 로컬 `.env` |
+| `http://localhost:29001` | SILO(서비스명 minio) 콘솔 — 로그인 값은 로컬 `.env` |
 | `http://localhost:24040` | Spark 작업 |
 | `http://localhost:28090` | [Lakehouse Explorer](../tools/explorer/README.md) 선택 실행 시 SQL·Iceberg 파일 조회 |
 | `http://localhost:28585` | [OpenMetadata](governance.md) 선택 실행 시 dbt 리니지·데이터 계약 |
@@ -64,7 +57,7 @@ Docker 환경을 실행한 컴퓨터의 브라우저에서 아래 주소를 연�
 ./scripts/lab.sh exec -T airflow airflow dags trigger lakehouse_refresh
 ```
 
-최초 생성은 paused 상태다. 초기 검증이 끝난 뒤 unpause하면 5분마다 Silver → dbt build를 실행한다. UI 계정은 `admin`, 초기 비밀번호는 Airflow 컨테이너의 `/opt/airflow/standalone_admin_password.txt`에 생성된다. 공유 저장소에 비밀번호를 복사하지 않는다.
+최초 생성은 paused 상태다. 초기 검증이 끝난 뒤 unpause하면 30분마다 Silver → dbt build를 실행한다. UI 계정은 `admin`, 초기 비밀번호는 Airflow 컨테이너의 `/opt/airflow/standalone_admin_password.txt`에 생성된다. 공유 저장소에 비밀번호를 복사하지 않는다.
 
 Airflow는 내부 runner API에 고정된 작업만 요청한다. Docker 소켓을 넘기지 않는다. API는 호스트 포트를 열지 않으며 신뢰된 수업용 Compose 네트워크를 전제로 한다. runner가 재시작하면 API 실행 이력이 사라지고 Airflow 작업은 실패할 수 있다. 로그를 확인한 뒤 멱등적으로 다시 실행한다.
 
@@ -79,13 +72,7 @@ Airflow는 내부 runner API에 고정된 작업만 요청한다. Docker 소켓�
 
 ## Bronze 토픽별 테이블
 
-공통 Bronze는 Kafka 토픽마다 테이블 하나(`lake.bronze.orders`·`lake.bronze.payments`·`lake.bronze.refunds`)입니다. 출처 확인용 `topic` 열을 보관하며, Flink 작업 `cdc-bronze` 하나가 Kafka를 읽어 세 테이블에 나눠 씁니다.
-
-토픽별 전환 전 환경에서 오류가 발생한 경우에 사용하는 스크립트는 다음과 같습니다.
-
-```bash
-./scripts/migrate-bronze-per-topic.sh
-```
+공통 Bronze는 Kafka 토픽마다 테이블 하나(`lake.bronze.orders`·`lake.bronze.payments`·`lake.bronze.refunds`)다. 출처 확인용 `topic` 열을 보관하며, Flink 작업 `cdc-bronze` 하나가 Kafka를 읽어 세 테이블에 나눠 쓴다.
 
 ## 후속 회차 — 복구 실험과 경계
 

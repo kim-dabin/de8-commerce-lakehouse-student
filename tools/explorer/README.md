@@ -1,16 +1,16 @@
 # Lakehouse Explorer
 
-Spark SQL 결과에서 Iceberg 메타데이터와 MinIO 파일까지 따라가 보는 조회 전용 화면입니다. 기본 실습 환경을 먼저 실행한 뒤 선택해서 켭니다.
+Spark SQL 결과에서 Iceberg 메타데이터와 SILO(서비스명 minio)의 파일까지 따라가 보는 조회 전용 화면입니다. 기본 실습 환경을 먼저 실행한 뒤 선택해서 켭니다.
 
 ## 실행과 중지
 
-저장소 루트에서 실행합니다. Spark Thrift와 MinIO가 준비되어 있어야 합니다. 첫 실행에는 이미지와 Python 패키지를 내려받을 네트워크가 필요합니다.
+저장소 루트에서 실행합니다. Spark Thrift와 SILO(서비스명 minio)가 준비되어 있어야 합니다. 첫 실행에는 이미지와 Python 패키지를 내려받을 네트워크가 필요합니다.
 
 ```bash
 ./scripts/lab.sh -f compose.yaml -f compose.observers.yaml up -d --build --no-deps explorer
 ```
 
-같은 컴퓨터에서 <http://localhost:28090>을 엽니다. 상단의 Spark Thrift와 MinIO 상태, 마지막 확인 시각을 확인합니다. 연결 확인 버튼으로 다시 확인할 수 있습니다. 다른 서비스는 이 명령으로 시작하거나 재생성하지 않습니다.
+같은 컴퓨터에서 <http://localhost:28090>을 엽니다. 상단의 Spark Thrift와 SILO 상태, 마지막 확인 시각을 확인합니다. 연결 확인 버튼으로 다시 확인할 수 있습니다. 다른 서비스는 이 명령으로 시작하거나 재생성하지 않습니다.
 
 ```bash
 ./scripts/lab.sh -f compose.yaml -f compose.observers.yaml rm -sf explorer
@@ -50,7 +50,7 @@ Spark Thrift는 dbt·파이프라인과 세션을 공유합니다. Explorer는 �
 python -m unittest discover -s tools/explorer/tests
 ```
 
-SQL 검사·경로 변환·실행 제한·스토리지 경계 테스트는 외부 패키지 없이 실행됩니다. API 테스트는 FastAPI가 설치되어 있을 때 실행됩니다. 실제 Spark·MinIO 연결과 파일 파서는 전체 의존성을 설치한 실행 환경에서 따로 확인해야 합니다.
+SQL 검사·경로 변환·실행 제한·스토리지 경계 테스트는 외부 패키지 없이 실행됩니다. API 테스트는 FastAPI가 설치되어 있을 때 실행됩니다. 실제 Spark·SILO 연결과 파일 파서는 전체 의존성을 설치한 실행 환경에서 따로 확인해야 합니다.
 
 Python 3.11 기반 이미지와 Python 의존성 버전은 고정했습니다. ARM64 wheel은 PyPI 배포 목록에서 확인했습니다.
 
