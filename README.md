@@ -7,15 +7,18 @@
 ## 무엇을 만드나
 
 ```text
-OLTP(PostgreSQL) → CDC(Debezium) → Kafka → Flink → Iceberg Bronze
-                                                     ↓
-                                          Spark SQL → Iceberg Silver
-                                                     ↓
-                                      dbt + Spark → Iceberg Gold
-                                          ↑ Airflow로 30분마다 갱신(선택)
+PostgreSQL(OLTP) --[Debezium CDC]--> Kafka --[Flink]--> Iceberg Bronze   # 원천 변경 이력(c·u·d)
+                                                               |
+                                                       [Spark SQL MERGE]
+                                                               v
+                                                        Iceberg Silver   # 키별 현재 상태(삭제 표시 포함)
+                                                               |
+                                                         [dbt + Spark]
+                                                               v
+                                                        Iceberg Gold     # 지표·분석 마트와 테스트
 ```
 
-![데이터 흐름](docs/diagrams/01-data-flow.png)
+Silver·Gold 갱신은 Airflow로 30분마다 실행할 수 있습니다(선택).
 
 세 가지 기준으로 설계합니다.
 
@@ -27,14 +30,14 @@ OLTP(PostgreSQL) → CDC(Debezium) → Kafka → Flink → Iceberg Bronze
 
 | 회차 | 주제 |
 |---|---|
-| 1 | OT·아키텍처와 공통 예제 첫 추적 — CDC 선택 기준, 준실시간 OLAP·SSOT, Iceberg 내부 구조, Explorer로 c/u/d 이력 확인 |
-| 2 | PostgreSQL → Debezium → Kafka 수집 — WAL·publication·replica identity·snapshot, 이벤트의 key·before/after·op·LSN·tombstone |
-| 3 | Flink → Iceberg Bronze — writer·checkpoint·commit, 개인 도메인·테이블 설계 확정 |
-| 4 | Spark SQL Silver — 중복 제거, 키별 최신 상태, MERGE (여기부터 내 도메인) |
-| 5 | dbt Gold — 분석 모델과 데이터 테스트 |
-| 6 | 수정·삭제·소급 정정과 증분·재처리, dbt 계약과 OpenMetadata 거버넌스 |
-| 7 | Iceberg 유지보수와 성능 — 작은 파일, 재작성, 파티션, 전후 측정 |
-| 8 | Airflow 연동, 장애 복구, 운영 점검 |
+| 1회차 | OT·아키텍처와 공통 예제 첫 추적 — CDC 선택 기준, 준실시간 OLAP·SSOT, Iceberg 내부 구조, Explorer로 c/u/d 이력 확인 |
+| 2회차 | PostgreSQL → Debezium → Kafka 수집 — WAL·publication·replica identity·snapshot, 이벤트의 key·before/after·op·LSN·tombstone |
+| 3회차 | Flink → Iceberg Bronze — writer·checkpoint·commit, 개인 도메인·테이블 설계 확정 |
+| 4회차 | Spark SQL Silver — 중복 제거, 키별 최신 상태, MERGE (여기부터 내 도메인) |
+| 5회차 | dbt Gold — 분석 모델과 데이터 테스트 |
+| 6회차 | 수정·삭제·소급 정정과 증분·재처리, dbt 계약과 OpenMetadata 거버넌스 |
+| 7회차 | Iceberg 유지보수와 성능 — 작은 파일, 재작성, 파티션, 전후 측정 |
+| 8회차 | Airflow 연동, 장애 복구, 운영 점검 |
 
 1~3회차는 공통 예제로 원리를 익히고, 3회차 말에 각자의 도메인과 원천 테이블 설계를 확정합니다([개인 프로젝트 설계서](docs/project-template.md)). 프로젝트 발표는 8회차 이후 별도 일정입니다. 회차별 자료는 수업에 맞춰 이 저장소에서 갱신합니다.
 
@@ -53,7 +56,7 @@ Gold의 `net_paid`는 **주문일 기준 결제 성공액 − 환불 성공액**
 
 ## 개인 환경에서 실행하기
 
-필요한 것은 Bash, Python 3.9 이상, Docker Engine과 Docker Compose v2입니다. 기준은 Linux ARM64 컨테이너이며, 다른 CPU에서는 이미지 호환성과 실행 성능을 따로 확인해야 합니다. 실행 확인에 쓴 환경은 CPU 6개·RAM 10 GiB Docker VM입니다(최소 사양은 아닙니다). 첫 빌드에는 네트워크가 필요합니다.
+필요한 것은 Bash, Python 3.9 이상, Docker Engine과 Docker Compose v2입니다. 기준은 Linux ARM64 컨테이너이며, 다른 CPU에서는 이미지 호환성과 실행 성능을 따로 확인해야 합니다. 실행을 확인한 환경은 Linux ARM64 VM(CPU 6개·RAM 13 GiB)입니다. 최소 사양은 아닙니다. 첫 빌드에는 네트워크가 필요합니다.
 
 ```bash
 git clone https://github.com/kim-dabin/de8-commerce-lakehouse-student.git
@@ -85,7 +88,7 @@ cp .env.example .env              # 처음 한 번만
 - 단계마다 확인하며 실행하는 도우미는 `./scripts/self-study.sh --plan`부터 시작합니다([개인 공통 실행 안내](docs/self-study.md)). 시작·중지·접속 주소는 [환경 운영 안내](docs/operations.md)에 있습니다.
 - `.env.example`의 값은 격리된 실습용 기본값입니다. 실제 비밀번호, 클라우드 키, 회사 데이터는 커밋하지 않습니다.
 - `down -v`는 모든 실습 데이터를 지웁니다. 일반 종료에는 쓰지 않습니다.
-- S3 호환 저장소는 MinIO의 커뮤니티 포크인 [SILO](https://github.com/pgsty/silo) 이미지를 고정해 씁니다. 서비스 이름(`minio`)과 `warehouse` 버킷은 그대로입니다.
+- S3 호환 저장소는 MinIO의 커뮤니티 포크인 [SILO](https://github.com/pgsty/silo) 이미지(버전 고정)를 씁니다. Compose 서비스 이름은 `minio`, 버킷은 `warehouse`입니다.
 
 ## 기본으로 켜 둔 운영 설정
 
