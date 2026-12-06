@@ -205,7 +205,7 @@ nodes:
     fontSize: 20
     align: left
 - id: timing
-  label: '1회차: Bronze c/u/d 조회 검증  /  후속 회차: Silver·Gold 갱신과 Airflow 연결'
+  label: '1회차: 세 사례(c/u/d)의 Bronze·Silver·Gold 결과 대조  /  4~7회차: Silver·Gold 구현  /  8회차: Airflow 연결'
   type: text
   bounds:
     x: 48
@@ -320,7 +320,7 @@ modules:
     fillColor: '#F1F5F9'
     strokeColor: '#94A3B8'
 - id: analytics
-  label: 후속 회차 · 현재 상태 구성과 활용 테이블
+  label: Cold 레이어 · 레이크하우스 SSOT 정본 (4~7회차 구현, 1회차는 결과 대조)
   style:
     fillColor: '#EFF6FF'
     strokeColor: '#93C5FD'
