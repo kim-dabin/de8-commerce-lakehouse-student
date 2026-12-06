@@ -147,7 +147,7 @@ nodes:
 
     주문별 · 일별 마트
 
-    공식 지표 SSOT'
+    비즈니스 지표 SSOT'
   type: database
   bounds:
     x: 1280

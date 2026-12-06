@@ -10,7 +10,7 @@
 
 PostgreSQL 변경을 Debezium이 캡처하고 Kafka에 전달한다. Flink는 원문과 전달 위치를 Bronze에 추가한다. Spark SQL은 키별 최신 버전을 판별해 Silver를 만들고, dbt 모델을 같은 Spark에서 실행해 Gold를 갱신한다.
 
-Bronze는 원천 사실 SSOT, Silver는 엔티티 상태 SSOT, Gold는 공식 지표 SSOT이며 세 계층 모두 Iceberg에 있는 Cold 정본이다. 서로 다른 저장 서버 세 대를 뜻하지 않으며, 파일은 같은 SILO(서비스명 minio)에 저장된다.
+Bronze는 원천 사실 SSOT, Silver는 엔티티 상태 SSOT, Gold는 비즈니스 지표 SSOT이며 세 계층 모두 Iceberg에 있는 Cold 정본이다. 서로 다른 저장 서버 세 대를 뜻하지 않으며, 파일은 같은 SILO(서비스명 minio)에 저장된다.
 
 위쪽 상자는 실시간 수집 구간(1~3회차 심화)이다. 1회차는 미리 적재된 세 사례(c/u/d)로 Bronze·Silver·Gold 결과를 Explorer에서 한눈에 대조한다. 맨 아래 "조회 · 소비"는 1회차의 Explorer 대조와, 확장 범위인 Hot 서빙·BI·AI를 함께 가리킨다.
 

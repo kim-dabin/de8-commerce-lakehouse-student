@@ -80,7 +80,7 @@
 |---|---|---|
 | **Bronze** | 원천 사실 SSOT | Kafka CDC 원문을 가공하지 않고 토픽별 테이블에 append합니다. 원천에서 삭제된 행의 변경 이력도 남습니다. |
 | **Silver** | 엔티티 상태 SSOT | PostgreSQL LSN과 Kafka offset으로 중복을 제거하고, 버전 가드 MERGE로 키별 최신 상태(삭제 표시 포함)를 유지합니다. |
-| **Gold** | 공식 지표 SSOT | dbt 모델과 테스트로 `net_paid`(순결제액) 같은 공식 지표를 한 곳에서 정의하고 검증합니다. |
+| **Gold** | 비즈니스 지표 SSOT | dbt 모델과 테스트로 `net_paid`(순결제액) 같은 비즈니스 지표를 한 곳에서 정의하고 검증합니다. |
 
 세 계층은 모두 Iceberg에 있는 Cold 정본입니다. Bronze·Silver·Gold는 논리적인 테이블 계층이며 서로 다른 저장 서버를 뜻하지 않습니다.
 
