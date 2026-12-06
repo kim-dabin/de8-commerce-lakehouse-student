@@ -2,6 +2,12 @@
 
 같은 시스템을 데이터 흐름, 저장·메타데이터 관계, 공통 예제 테이블 관계로 나눠 설명한다. PNG는 강의 화면에 사용하고 `.drawio`는 draw.io Desktop 또는 diagrams.net에서 도형·연결선·텍스트를 수정하는 원본으로 사용한다.
 
+## 00. 전체 아키텍처
+
+![전체 아키텍처](00-architecture.png)
+
+저장소 README의 첫 그림이다. 실시간 CDC 수집(1\~3회차), Cold 레이어 · 레이크하우스 SSOT 정본(4\~7회차), 거버넌스 & 운영(6\~8회차), 조회 & Hot 서빙 확장의 네 구역으로 전체 설계를 보여 준다. 편집 원본은 없는 PNG 이미지다.
+
 ## 01. 데이터 흐름
 
 ![데이터 흐름](01-data-flow.png)
@@ -12,7 +18,7 @@ PostgreSQL 변경을 Debezium이 캡처하고 Kafka에 전달한다. Flink는 �
 
 Bronze는 원천 사실 SSOT, Silver는 엔티티 상태 SSOT, Gold는 비즈니스 지표 SSOT이며 세 계층 모두 Iceberg에 있는 Cold 정본이다. 서로 다른 저장 서버 세 대를 뜻하지 않으며, 파일은 같은 SILO(서비스명 minio)에 저장된다.
 
-위쪽 상자는 실시간 수집 구간(1~3회차 심화)이다. 1회차는 미리 적재된 세 사례(c/u/d)로 Bronze·Silver·Gold 결과를 Explorer에서 한눈에 대조한다. 맨 아래 "조회 · 소비"는 1회차의 Explorer 대조와, 확장 범위인 Hot 서빙·BI·AI를 함께 가리킨다.
+위쪽 상자는 실시간 수집 구간(1\~3회차 심화)이다. 1회차는 미리 적재된 세 사례(c/u/d)로 Bronze·Silver·Gold 결과를 Explorer에서 한눈에 대조한다. 맨 아래 "조회 · 소비"는 1회차의 Explorer 대조와, 확장 범위인 Hot 서빙·BI·AI를 함께 가리킨다.
 
 ## 02. 저장·메타데이터 관계
 
