@@ -72,7 +72,7 @@
 ### Hot / Cold 분리
 
 - **Cold 계층 · Apache Iceberg (이 스터디의 실습 범위).** 변경 이력 보존, 버전 가드 중복 제거, 소급 정정, SSOT 정본을 맡습니다. 오브젝트 스토리지(S3·SILO) 기반의 저비용 저장, Time Travel, 스키마 진화가 강점입니다. 커밋이 잦으면 작은 파일과 메타데이터가 늘어나는 약점이 있어 7회차에서 유지보수를 다룹니다.
-- **Hot 계층 · 고속 서빙 OLAP / MV (확장 범위).** 최근 기간의 빠른 조회, 동시 접속이 많은 대시보드, BI·AI 서빙을 맡습니다. StarRocks, ClickHouse, Materialized View 같은 기술이 예입니다. 도입 전에 실제 조회 패턴·허용 지연·정합성 요구를 먼저 확인합니다.
+- **Hot 계층 · 고속 서빙 OLAP / MV (확장 범위).** 최근 기간의 빠른 조회, 동시 접속이 많은 대시보드, BI·AI 서빙을 맡습니다. StarRocks, ClickHouse, Materialized View 같은 기술이 예입니다. 이 중 StarRocks 서빙은 과정 중 실습으로 추가될 수 있습니다. 도입 전에 실제 조회 패턴·허용 지연·정합성 요구를 먼저 확인합니다.
 
 ### Medallion과 계층별 SSOT
 

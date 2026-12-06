@@ -20,11 +20,13 @@ PostgreSQL(OLTP) -[Debezium]-> Kafka -[Flink]-> Iceberg Bronze  원천 사실 SS
 
 세 계층은 모두 Iceberg에 있는 Cold 정본입니다. Silver·Gold 갱신은 Airflow로 30분마다 실행할 수 있습니다(선택).
 
+회차로 보면 1~3회차에 실시간 CDC 수집(PostgreSQL → Bronze)을, 4~7회차에 Cold 레이어(Silver·Gold)를 만들고, 6~8회차에 거버넌스와 운영(OpenMetadata, Airflow, Iceberg 유지보수)을 붙입니다. 결과는 1회차부터 Lakehouse Explorer(조회 전용 웹 화면)에서 Bronze·Silver·Gold를 대조하며 확인하고, Hot 서빙(StarRocks·ClickHouse·MV 등)과 BI·AI 소비는 그 위의 확장입니다.
+
 세 가지 기준으로 설계합니다.
 
 - **준실시간 OLAP과 신선도(Freshness).** 초 단위 스트리밍 서빙이 아니라, 원천 변경이 수십 초~수 분 안에 분석 테이블에 반영되는 구조입니다. "빠르다"가 아니라 "원천 변경이 언제까지 조회 결과에 반영됐는가"로 확인합니다.
 - **계층별 SSOT(Single Source of Truth).** 같은 질문에 팀마다 다른 숫자가 나오지 않도록 계층마다 정본의 책임을 나눕니다. Bronze는 **원천 사실 SSOT**(원천 변경 이력 c·u·d), Silver는 **엔티티 상태 SSOT**(키별 현재 상태, 삭제 표시 포함), Gold는 **공식 지표 SSOT**(지표와 그 테스트)입니다. 모델·컬럼·계약·테스트는 dbt 코드가, 오너십·용어 같은 카탈로그 정보는 OpenMetadata가 정본입니다(5~6회차).
-- **Hot / Cold 역할 분리.** 이 저장소가 실습하는 범위는 정본과 이력을 보관하는 Cold 계층(Iceberg)입니다. 빠른 응답을 위한 서빙용 Hot 계층은 설계 확장으로 다룹니다.
+- **Hot / Cold 역할 분리.** 이 저장소가 실습하는 범위는 정본과 이력을 보관하는 Cold 계층(Iceberg)입니다. 빠른 응답을 위한 서빙용 Hot 계층(StarRocks·ClickHouse·MV 등)은 확장 범위이며, StarRocks 서빙은 과정 중 실습으로 추가될 수 있습니다.
 
 ## 8회 로드맵
 
