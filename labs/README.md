@@ -23,5 +23,6 @@
 ## 회차 자료
 
 - [1회차 — CDC로 구축하는 준실시간 OLAP과 SSOT](session01/README.md)
+- [2회차 — PostgreSQL의 변경이 Kafka 이벤트가 되기까지](session02/README.md)
 
-2회차 이후 자료는 각 수업 전에 이 저장소에 추가하고 Discord로 알립니다.
+3회차 이후 자료는 각 수업 전에 이 저장소에 추가하고 Discord로 알립니다.

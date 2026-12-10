@@ -24,11 +24,11 @@ class ExamplesTests(unittest.TestCase):
             with self.subTest(name=name):
                 validate_sql(sql)
 
-    def test_lesson_examples_are_session01_only(self):
+    def test_lesson_examples_are_released_sessions_only(self):
         for name, _ in all_examples():
             with self.subTest(name=name):
                 if "회차" in name:
-                    self.assertTrue(name.startswith("1회차 · "))
+                    self.assertTrue(name.startswith(("1회차 · ", "2회차 · ")))
 
     def test_silo_display_preserves_service_identifiers(self):
         html = HTML.read_text()
