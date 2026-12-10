@@ -133,6 +133,8 @@ ORDER BY kafka_offset;
 
 -- D-4. 초기 snapshot으로 들어온 행입니다. 같은 조회를 payments·refunds 테이블에도 실행합니다.
 -- 예측: orders 행 수 =        / payments 행 수 =        / refunds 행 수 =        / before_row =
+-- source_snapshot은 snapshot 이벤트면 first·true·last 중 하나, 변경 이벤트(c·u·d)면 false입니다.
+-- 예측: orders 행의 source_snapshot =        / payments 행의 source_snapshot =
 SELECT topic, partition_id, kafka_offset,
        get_json_object(payload, '$.op') AS op,
        get_json_object(payload, '$.source.snapshot') AS source_snapshot,

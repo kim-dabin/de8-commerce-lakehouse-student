@@ -122,7 +122,8 @@ ALTER TABLE refunds REPLICA IDENTITY FULL;
 
 - op=r은 "이 행이 그때 존재했다"는 사실입니다. 언제 INSERT됐는지는 알려 주지 않습니다. before는 null이고 after에 행이 담깁니다.
 - 이 환경의 원천 DB는 주문 `O-001`과 결제 `P-001`(100,000원) 두 행을 가지고 시작합니다([`sql/01-source.sql`](../../sql/01-source.sql)). 환불은 없습니다.
-- `source.snapshot` 필드로 snapshot에서 온 이벤트인지 구분합니다. 변경 이벤트는 `false`입니다.
+- `source.snapshot` 필드로 snapshot에서 온 이벤트인지 구분합니다. snapshot 이벤트는 `first`(첫 행)·`true`(중간 행)·`last`(마지막 행) 중 하나이고, 변경 이벤트(c·u·d)는 `false`입니다.
+- 이 환경에서는 `orders`의 `O-001`이 `first`, `payments`의 `P-001`이 `last`로 들어왔습니다. snapshot 전체에서 읽은 행이 둘뿐이라 `true`인 행은 없습니다.
 
 ### 이벤트 한 건 읽기 — key와 value
 
