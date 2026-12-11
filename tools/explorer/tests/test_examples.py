@@ -30,6 +30,14 @@ class ExamplesTests(unittest.TestCase):
                 if "회차" in name:
                     self.assertTrue(name.startswith(("1회차 · ", "2회차 · ")))
 
+    def test_session_example_counts_and_grouping_are_kept(self):
+        names = [name for name, _ in all_examples()]
+        self.assertEqual(sum(n.startswith("1회차 · ") for n in names), 9)
+        self.assertEqual(sum(n.startswith("2회차 · ") for n in names), 9)
+        html = HTML.read_text()
+        self.assertIn("/^(\\d+)회차 · /.exec(name)", html)
+        self.assertIn("showExampleGroup(sessions.length?sessions[sessions.length-1]:'기본')", html)
+
     def test_silo_display_preserves_service_identifiers(self):
         html = HTML.read_text()
         self.assertNotIn("MinIO", html)
