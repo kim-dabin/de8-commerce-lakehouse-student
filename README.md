@@ -4,7 +4,7 @@
 
 부트캠프 정규 과정(Kafka·Spark·Docker·GitHub·S3·Airflow·Kubernetes)을 마친 분을 위한 스터디입니다. 도구 사용법을 다시 배우기보다, 이미 배운 도구로 자기 도메인의 파이프라인을 설계하고 "왜 이렇게 만들었는지"를 코드·조회 결과·실험 기록으로 설명할 수 있게 되는 것이 목표입니다.
 
-**이번 회차:** [2회차 수업 자료](labs/session02/README.md) · [2회차 워크시트](labs/session02/sql/student-worksheet.sql)
+**이번 회차:** [3회차 수업 자료](labs/session03/README.md) · [3회차 워크시트](labs/session03/sql/student-worksheet.sql)
 
 ## 전체 아키텍처
 

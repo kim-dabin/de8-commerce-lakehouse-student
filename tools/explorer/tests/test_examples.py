@@ -28,12 +28,13 @@ class ExamplesTests(unittest.TestCase):
         for name, _ in all_examples():
             with self.subTest(name=name):
                 if "회차" in name:
-                    self.assertTrue(name.startswith(("1회차 · ", "2회차 · ")))
+                    self.assertTrue(name.startswith(("1회차 · ", "2회차 · ", "3회차 · ")))
 
     def test_session_example_counts_and_grouping_are_kept(self):
         names = [name for name, _ in all_examples()]
         self.assertEqual(sum(n.startswith("1회차 · ") for n in names), 9)
         self.assertEqual(sum(n.startswith("2회차 · ") for n in names), 9)
+        self.assertEqual(sum(n.startswith("3회차 · ") for n in names), 8)
         html = HTML.read_text()
         self.assertIn("/^(\\d+)회차 · /.exec(name)", html)
         self.assertIn("showExampleGroup(sessions.length?sessions[sessions.length-1]:'기본')", html)

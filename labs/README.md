@@ -24,5 +24,6 @@
 
 - [1회차 — CDC로 구축하는 준실시간 OLAP과 SSOT](session01/README.md)
 - [2회차 — PostgreSQL의 변경이 Kafka 이벤트가 되기까지](session02/README.md)
+- [3회차 — Kafka 원문이 Iceberg Bronze에 보이기까지](session03/README.md)
 
-3회차 이후 자료는 각 수업 전에 이 저장소에 추가하고 Discord로 알립니다.
+4회차 이후 자료는 각 수업 전에 이 저장소에 추가하고 Discord로 알립니다.
