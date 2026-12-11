@@ -2,7 +2,7 @@
 set -euo pipefail
 exec /opt/spark/bin/spark-submit \
  --class org.apache.spark.sql.hive.thriftserver.HiveThriftServer2 \
- --master 'local[2]' --driver-memory 1536m \
+ --master 'local[2]' --driver-memory "${SPARK_DRIVER_MEMORY:-1536m}" \
  --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions \
  --conf spark.sql.defaultCatalog=lake \
  --conf spark.sql.catalog.lake=org.apache.iceberg.spark.SparkCatalog \
