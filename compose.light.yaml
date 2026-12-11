@@ -1,0 +1,60 @@
+# Light configuration for laptops that give Docker about 4 GB (sessions 1-3 review).
+# Same components, commands and results; only JVM heaps, Flink/Spark memory and
+# per-container memory limits change. Turn it on for every script through .env:
+#   COMPOSE_FILE=compose.yaml:compose.light.yaml
+# Preview: docker compose -f compose.yaml -f compose.light.yaml config
+# Stop a running default stack with ./scripts/stop.sh before switching either way.
+x-flink-properties: &flink-properties |
+  jobmanager.rpc.address: jobmanager
+  taskmanager.numberOfTaskSlots: 1
+  parallelism.default: 1
+  jobmanager.memory.process.size: 768m
+  taskmanager.memory.process.size: 1024m
+  taskmanager.memory.managed.size: 0m
+  state.checkpoints.dir: file:///opt/flink/state/checkpoints
+  state.savepoints.dir: file:///opt/flink/state/savepoints
+  execution.checkpointing.interval: ${CHECKPOINT_INTERVAL:-10s}
+  execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+  restart-strategy.type: fixed-delay
+  restart-strategy.fixed-delay.attempts: 10
+  restart-strategy.fixed-delay.delay: 5s
+services:
+  source-db:
+    mem_limit: 256m
+  catalog-db:
+    mem_limit: 256m
+  kafka:
+    environment:
+      # Also the heap of the kafka-topics.sh health check and bootstrap commands.
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx256m
+    mem_limit: 768m
+  connect:
+    environment:
+      HEAP_OPTS: -Xms128m -Xmx256m
+    mem_limit: 640m
+  minio:
+    environment:
+      GOMEMLIMIT: 256MiB
+    mem_limit: 512m
+  minio-init:
+    mem_limit: 128m
+  jobmanager:
+    environment:
+      # One job (cdc-bronze) at parallelism 1 needs one slot. The hashmap state
+      # backend does not use managed memory, so the task heap stays about the same.
+      FLINK_PROPERTIES: *flink-properties
+    # Room for sql-client.sh, which runs in this container when the job is submitted.
+    mem_limit: 1g
+  taskmanager:
+    environment:
+      FLINK_PROPERTIES: *flink-properties
+    mem_limit: 1152m
+  spark:
+    environment:
+      SPARK_DRIVER_MEMORY: 768m
+    volumes:
+      # Images built before SPARK_DRIVER_MEMORY was read still get the current script.
+      - ./spark/start-thrift.sh:/opt/start-thrift.sh:ro
+    mem_limit: 1280m
+  runner:
+    mem_limit: 512m

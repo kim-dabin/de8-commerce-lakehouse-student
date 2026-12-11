@@ -142,8 +142,42 @@ cp .env.example .env              # 처음 한 번만
 
 - 모든 명령은 Ubuntu 터미널에서 실행합니다. PowerShell, 명령 프롬프트, Git Bash에서는 스크립트를 실행하지 않습니다.
 - 브라우저는 Windows 쪽에서 `http://localhost:<포트>`로 엽니다. 포트는 `.env`의 `HOST_PORT_*` 값입니다.
-- **메모리.** WSL 2는 기본으로 Windows RAM의 일부만 씁니다. 컨테이너가 이유 없이 내려가면(종료 코드 137 등) `%UserProfile%\.wslconfig`의 `[wsl2]` 아래 `memory=` 값을 늘립니다(예: `memory=12GB`). 그다음 PowerShell에서 `wsl --shutdown`을 실행하고 Docker Desktop을 다시 켭니다. 예시 값은 권장값이 아닙니다. 실행을 확인한 환경의 RAM은 위에 적은 13 GiB입니다.
+- **메모리.** WSL 2는 기본으로 Windows RAM의 일부만 씁니다. 컨테이너가 이유 없이 내려가면(종료 코드 137 등) `%UserProfile%\.wslconfig`의 `[wsl2]` 아래 `memory=` 값을 늘립니다(예: `memory=12GB`). 그다음 PowerShell에서 `wsl --shutdown`을 실행하고 Docker Desktop을 다시 켭니다. 예시 값은 권장값이 아닙니다. 실행을 확인한 환경의 RAM은 위에 적은 13 GiB입니다. `.wslconfig`로 늘릴 수 없으면 아래 [라이트 구성](#라이트-구성--docker-메모리가-4-gb-안팎일-때)을 씁니다.
 - **CPU.** Intel·AMD PC는 amd64 이미지를 받습니다. 이 저장소가 쓰는 이미지는 모두 amd64를 배포하지만, x86_64에서 전체 과정을 끝까지 실행해 확인한 적은 아직 없습니다. 막히면 오류 메시지를 스터디 채널에 공유해 주세요.
+
+### 라이트 구성 — Docker 메모리가 4 GB 안팎일 때
+
+RAM 8 GB 노트북처럼 Docker에 4 GB 안팎만 줄 수 있으면 라이트 구성으로 1\~3회차를 복습합니다. 컴포넌트와 실습 명령·결과는 기본 구성과 같습니다. `compose.light.yaml`이 Kafka·Connect 힙과 Flink·Spark·SILO 메모리를 줄이고 컨테이너마다 메모리 상한을 둡니다.
+
+`.env`에 아래 한 줄을 넣으면(`.env.example`에 주석으로 들어 있습니다) `bootstrap.sh`·`stop.sh`·`lab.sh`가 모두 라이트 구성을 씁니다. 켜거나 끌 때는 먼저 `./scripts/stop.sh`로 멈춥니다. 끌 때는 이 줄을 지우고 다시 `bootstrap.sh`를 실행합니다.
+
+```bash
+./scripts/stop.sh                    # 이미 띄운 환경이 있을 때만
+echo 'COMPOSE_FILE=compose.yaml:compose.light.yaml' >> .env
+./scripts/bootstrap.sh --no-build    # 이미지가 없으면 --build
+```
+
+복습에 필요한 서비스만 띄울 수도 있습니다. 처음 한 번은 전체를 띄워 `bootstrap.sh`와 1회차 `demo.sh`를 실행해 둡니다. 예상 메모리는 라이트 구성 기준입니다.
+
+| 범위 | 띄울 서비스 | 되는 명령 | 예상 메모리 |
+|---|---|---|---|
+| 전체 | 모든 서비스 | `bootstrap.sh`, 1회차 `demo.sh`와 `lab.sh` 전부, 3회차 Flink → Iceberg Bronze 적재, `verify.sh` | 약 3.2 GB(기본 구성 약 4.6 GB) |
+| CDC 구간 | `source-db` `kafka` `connect` `runner` | 2회차 `lab.sh source-config`·`connector`, `lab.sh <사례> source-rows`·`kafka`·`parse` | 약 1.0 GB |
+| 조회 구간 | `source-db` `catalog-db` `minio` `spark` `runner` | 2회차 `lab.sh <사례> bronze`, 1회차 `lab.sh <사례> bronze`·`layers`·`check`·`refresh`, Explorer | 약 1.3 GB(Explorer는 약 0.1 GB 더) |
+
+- 2회차 `lab.sh fixtures`는 컨테이너 없이 내 컴퓨터의 Python으로 실행합니다.
+- 원천을 바꾸는 1회차 `payment`·`refund`·`correction`·`delete`와 `wait`·`collect-check`는 Bronze까지 이어져야 하므로 전체 구성에서 실행합니다.
+
+```bash
+./scripts/stop.sh                                           # 전체 구성을 savepoint로 멈춤
+./scripts/lab.sh up -d --no-build source-db kafka connect   # CDC 구간
+./scripts/lab.sh up -d --no-build source-db spark           # 조회 구간(catalog-db·minio가 함께 뜸)
+./scripts/lab.sh up -d --no-build --no-deps runner          # 두 구간 공통, runner만
+./scripts/lab.sh stop                                       # 일부만 띄웠을 때 중지
+./scripts/bootstrap.sh --no-build                           # 전체 구성으로 돌아가기
+```
+
+runner는 Spark·Flink에 묶여 있어 `--no-deps`로 runner만 띄웁니다. Flink가 없으면 `stop.sh`의 savepoint 단계가 실패하므로, 일부만 띄웠을 때는 `./scripts/lab.sh stop`으로 멈춥니다.
 
 ## 기본으로 켜 둔 운영 설정
 
