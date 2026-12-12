@@ -93,7 +93,7 @@ Gold의 `net_paid`는 **주문일 기준 결제 성공액 − 환불 성공액**
 
 ## 개인 환경에서 실행하기
 
-필요한 것은 Bash, Python 3.9 이상, Docker Engine과 Docker Compose v2입니다. 기준은 Linux ARM64 컨테이너이며, 다른 CPU에서는 이미지 호환성과 실행 성능을 따로 확인해야 합니다. 실행을 확인한 환경은 Linux ARM64 VM(CPU 6개·RAM 13 GiB)입니다. 최소 사양은 아닙니다. 첫 빌드에는 네트워크가 필요합니다.
+필요한 것은 Bash, Python 3.9 이상, Docker Engine과 Docker Compose v2입니다. 기준은 Linux ARM64 컨테이너이며, 다른 CPU에서는 이미지 호환성과 실행 성능을 따로 확인해야 합니다. 실행을 확인한 환경은 Linux ARM64 VM(CPU 6개·RAM 13 GiB)입니다. 최소 사양은 아닙니다. 첫 빌드에는 네트워크가 필요합니다. Windows에서는 먼저 아래 [Windows에서 실행하기](#windows에서-실행하기)를 봅니다.
 
 ```bash
 cp .env.example .env              # 처음 한 번만
@@ -124,6 +124,26 @@ cp .env.example .env              # 처음 한 번만
 - `.env.example`의 값은 격리된 실습용 기본값입니다. 실제 비밀번호, 클라우드 키, 회사 데이터는 커밋하지 않습니다.
 - `down -v`는 모든 실습 데이터를 지웁니다. 일반 종료에는 쓰지 않습니다.
 - S3 호환 저장소는 MinIO의 커뮤니티 포크인 [SILO](https://github.com/pgsty/silo) 이미지(버전 고정)를 씁니다. Compose 서비스 이름은 `minio`, 버킷은 `warehouse`입니다.
+
+### Windows에서 실행하기
+
+실행 도구가 모두 Bash 스크립트이므로 Windows에서는 WSL 2의 Ubuntu 안에서 실행합니다.
+
+1. PowerShell에서 `wsl --install`로 WSL 2와 Ubuntu를 설치합니다.
+2. Docker Desktop을 설치하고 Settings → General에서 **Use the WSL 2 based engine**을 켭니다. 이어서 Settings → Resources → WSL Integration에서 방금 설치한 Ubuntu를 켭니다.
+3. Ubuntu 터미널을 열고 홈 폴더(`~/`) 아래에 저장소를 clone합니다. `C:\`나 `/mnt/c/...` 아래에 두면 파일 공유가 느리고, Windows용 git이 줄끝을 바꿀 수 있습니다.
+4. Ubuntu에 기본으로 있는 `python3`과 `curl`을 그대로 씁니다. Python은 3.9 이상이면 됩니다. 아래 명령으로 확인합니다.
+
+   ```bash
+   python3 --version; docker compose version
+   ```
+
+5. 위의 `cp .env.example .env`부터 같은 순서로 진행합니다.
+
+- 모든 명령은 Ubuntu 터미널에서 실행합니다. PowerShell, 명령 프롬프트, Git Bash에서는 스크립트를 실행하지 않습니다.
+- 브라우저는 Windows 쪽에서 `http://localhost:<포트>`로 엽니다. 포트는 `.env`의 `HOST_PORT_*` 값입니다.
+- **메모리.** WSL 2는 기본으로 Windows RAM의 일부만 씁니다. 컨테이너가 이유 없이 내려가면(종료 코드 137 등) `%UserProfile%\.wslconfig`의 `[wsl2]` 아래 `memory=` 값을 늘립니다(예: `memory=12GB`). 그다음 PowerShell에서 `wsl --shutdown`을 실행하고 Docker Desktop을 다시 켭니다. 예시 값은 권장값이 아닙니다. 실행을 확인한 환경의 RAM은 위에 적은 13 GiB입니다.
+- **CPU.** Intel·AMD PC는 amd64 이미지를 받습니다. 이 저장소가 쓰는 이미지는 모두 amd64를 배포하지만, x86_64에서 전체 과정을 끝까지 실행해 확인한 적은 아직 없습니다. 막히면 오류 메시지를 스터디 채널에 공유해 주세요.
 
 ## 기본으로 켜 둔 운영 설정
 
