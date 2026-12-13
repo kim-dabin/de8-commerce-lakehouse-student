@@ -8,14 +8,14 @@ ROOT = Path(__file__).resolve().parents[3]
 HTML = (ROOT / "tools/explorer/app/static/index.html").read_text()
 
 SESSION03_LABS = {
-    "3회차 · 기록 시각과 commit 시각 · commit 전에는 보이지 않음": "15장 · 실습 1",
-    "3회차 · Bronze refunds 최근 commit · 추가 행·파일·checkpoint ID": "16장 · 실습 2",
-    "3회차 · commit 간격 · 시간과 checkpoint ID 차이": "16장 · 실습 3",
-    "3회차 · 세 테이블 commit 수 · 데이터 commit과 빈 commit": "16장 · 실습 4",
-    "3회차 · 현재 데이터 파일 · 테이블별 파일 수·행 수·크기": "16장 · 실습 5",
-    "3회차 · 철회 사례 commit 추적 · 행 → 파일 → snapshot → checkpoint": "17장 · 실습 6",
-    "3회차 · 세 사례 구간별 지연 · 원천 → Debezium → Kafka → Flink → commit": "18장 · 실습 7",
-    "3회차 · 새 사례 구간별 지연 · demo.sh가 만든 s03- 키": "18장 · 실습 8",
+    "3회차 · 기록 시각과 commit 시각 · commit 전에는 보이지 않음": "17장 · 실습 1",
+    "3회차 · Bronze refunds 최근 commit · 추가 행·파일·checkpoint ID": "18장 · 실습 2",
+    "3회차 · commit 간격 · 시간과 checkpoint ID 차이": "18장 · 실습 3",
+    "3회차 · 세 테이블 commit 수 · 데이터 commit과 빈 commit": "18장 · 실습 4",
+    "3회차 · 현재 데이터 파일 · 테이블별 파일 수·행 수·크기": "18장 · 실습 5",
+    "3회차 · 철회 사례 commit 추적 · 행 → 파일 → snapshot → checkpoint": "19장 · 실습 6",
+    "3회차 · 세 사례 구간별 지연 · 원천 → Debezium → Kafka → Flink → commit": "20장 · 실습 7",
+    "3회차 · 새 사례 구간별 지연 · demo.sh가 만든 s03- 키": "20장 · 실습 8",
 }
 
 

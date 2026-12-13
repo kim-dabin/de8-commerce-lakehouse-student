@@ -108,14 +108,14 @@ const exampleLabs={
  "2회차 · 이벤트 한 건 해석 · PK와 금액을 읽는 자리": "18장 · 실습 7",
  "2회차 · 삭제 이벤트 다음 offset · tombstone 자리": "19장 · 실습 8",
  "2회차 · 토픽별 offset 범위와 Bronze 행 수": "19장 · 실습 9",
- "3회차 · 기록 시각과 commit 시각 · commit 전에는 보이지 않음": "15장 · 실습 1",
- "3회차 · Bronze refunds 최근 commit · 추가 행·파일·checkpoint ID": "16장 · 실습 2",
- "3회차 · commit 간격 · 시간과 checkpoint ID 차이": "16장 · 실습 3",
- "3회차 · 세 테이블 commit 수 · 데이터 commit과 빈 commit": "16장 · 실습 4",
- "3회차 · 현재 데이터 파일 · 테이블별 파일 수·행 수·크기": "16장 · 실습 5",
- "3회차 · 철회 사례 commit 추적 · 행 → 파일 → snapshot → checkpoint": "17장 · 실습 6",
- "3회차 · 세 사례 구간별 지연 · 원천 → Debezium → Kafka → Flink → commit": "18장 · 실습 7",
- "3회차 · 새 사례 구간별 지연 · demo.sh가 만든 s03- 키": "18장 · 실습 8",
+ "3회차 · 기록 시각과 commit 시각 · commit 전에는 보이지 않음": "17장 · 실습 1",
+ "3회차 · Bronze refunds 최근 commit · 추가 행·파일·checkpoint ID": "18장 · 실습 2",
+ "3회차 · commit 간격 · 시간과 checkpoint ID 차이": "18장 · 실습 3",
+ "3회차 · 세 테이블 commit 수 · 데이터 commit과 빈 commit": "18장 · 실습 4",
+ "3회차 · 현재 데이터 파일 · 테이블별 파일 수·행 수·크기": "18장 · 실습 5",
+ "3회차 · 철회 사례 commit 추적 · 행 → 파일 → snapshot → checkpoint": "19장 · 실습 6",
+ "3회차 · 세 사례 구간별 지연 · 원천 → Debezium → Kafka → Flink → commit": "20장 · 실습 7",
+ "3회차 · 새 사례 구간별 지연 · demo.sh가 만든 s03- 키": "20장 · 실습 8",
 };
 const exampleGroups=new Map([['기본',[]]]);
 examples.forEach(([name,sql])=>{const m=/^(\d+)회차 · /.exec(name),key=m?m[1]+'회차':'기본';if(!exampleGroups.has(key))exampleGroups.set(key,[]);const b=button(m?name.slice(m[0].length):name,()=>{$('editor').value=sql;$('editor').focus();const note=$('example-note');note.textContent=exampleNotes[name]||'';note.hidden=!note.textContent;});const lab=exampleLabs[name];if(lab)b.prepend(el('span',lab,'example-lab'));b.title=(lab?lab+'\n':'')+name+'\n\n'+sql;exampleGroups.get(key).push(b);});
