@@ -247,12 +247,12 @@ Explorer의 **SQL** 탭에서 **3회차** 버튼을 누르면 아래 8개가 있
 
 | 예제 | 보는 것 |
 |---|---|
+| `3회차 · 기록 시각과 commit 시각 · commit 전에는 보이지 않음` | 사례 행의 `ingested_at`, `committed_at`, 쓰였지만 보이지 않던 시간 |
 | `3회차 · Bronze refunds 최근 commit · 추가 행·파일·checkpoint ID` | 최근 snapshot 20개의 commit 시각, 추가 행·파일 수, 누적 행·파일 수, checkpoint ID |
 | `3회차 · commit 간격 · 시간과 checkpoint ID 차이` | 연속한 commit 사이의 시간과 그 사이에 지나간 checkpoint 수 |
 | `3회차 · 세 테이블 commit 수 · 데이터 commit과 빈 commit` | 테이블별 snapshot 수, 데이터가 있는 commit과 빈 commit의 수, 마지막 commit |
 | `3회차 · 현재 데이터 파일 · 테이블별 파일 수·행 수·크기` | 현재 snapshot이 읽는 파일 수, 행 수, 파일당 평균 행 수와 크기 |
 | `3회차 · 철회 사례 commit 추적 · 행 → 파일 → snapshot → checkpoint` | `s01-demo-d-r1`의 c·u·d 행이 든 파일, 그 파일을 추가한 snapshot과 checkpoint |
-| `3회차 · 기록 시각과 commit 시각 · commit 전에는 보이지 않음` | 사례 행의 `ingested_at`, `committed_at`, 쓰였지만 보이지 않던 시간 |
 | `3회차 · 세 사례 구간별 지연 · 원천 → Debezium → Kafka → Flink → commit` | 1회차 세 사례 환불 이벤트의 구간별 지연(ms) |
 | `3회차 · 새 사례 구간별 지연 · demo.sh가 만든 s03- 키` | `demo.sh`가 만든 최근 환불 10건의 구간별 지연(ms) |
 
