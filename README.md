@@ -121,6 +121,7 @@ cp .env.example .env              # 처음 한 번만
 
 - 호스트 포트가 다른 프로그램과 겹치면 `.env`의 `HOST_PORT_*` 값을 바꿉니다.
 - 시작·중지·접속 주소와 점검 순서는 [환경 운영 안내](docs/operations.md)에 있습니다.
+- `stop.sh` 없이 Docker가 꺼진 뒤 `bootstrap.sh`가 `Previous job has no saved stop point`로 멈추면 [stop.sh 없이 꺼졌을 때 복구](docs/operations.md#stopsh-없이-꺼졌을-때-복구)를 따릅니다.
 - `.env.example`의 값은 격리된 실습용 기본값입니다. 실제 비밀번호, 클라우드 키, 회사 데이터는 커밋하지 않습니다.
 - `down -v`는 모든 실습 데이터를 지웁니다. 일반 종료에는 쓰지 않습니다.
 - S3 호환 저장소는 MinIO의 커뮤니티 포크인 [SILO](https://github.com/pgsty/silo) 이미지(버전 고정)를 씁니다. Compose 서비스 이름은 `minio`, 버킷은 `warehouse`입니다.
