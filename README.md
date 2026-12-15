@@ -206,6 +206,7 @@ runner는 Spark·Flink에 묶여 있어 `--no-deps`로 runner만 띄웁니다. F
 
 ## 참고 문서
 
+- [개인 프로젝트를 포트폴리오로 남기기](docs/portfolio-guide.md)
 - [PostgreSQL logical decoding](https://www.postgresql.org/docs/17/logicaldecoding.html)
 - [Debezium PostgreSQL connector](https://debezium.io/documentation/reference/3.2/connectors/postgresql.html)
 - [Iceberg Flink writes](https://iceberg.apache.org/docs/1.10.0/flink-writes/)
