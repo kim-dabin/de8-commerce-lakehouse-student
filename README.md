@@ -63,6 +63,7 @@ cd de8-commerce-lakehouse-student
 
 - 회차 자료는 각 수업 전에 `labs/sessionNN/`에 추가하고 Discord로 알립니다. 수업 전에 저장소 폴더에서 `git pull --ff-only`로 최신 자료를 받습니다.
 - 그 회차 폴더의 `README.md`가 주 문서입니다. 수업 흐름, 준비할 것, Explorer 예제, 복습 순서가 들어 있습니다. 회차 목록은 [회차별 실습 안내](labs/README.md)에 있습니다.
+- 수강생용 슬라이드 PDF는 [`slides/`](slides/README.md)에 회차마다 추가합니다.
 
 **수업 중**
 
@@ -201,6 +202,7 @@ runner는 Spark·Flink에 묶여 있어 `--no-deps`로 runner만 띄웁니다. F
 | `governance/`, `compose.governance.yaml` | OpenMetadata 거버넌스(6회차) |
 | `tools/explorer/` | Lakehouse Explorer(조회 전용 웹 화면) |
 | `labs/` | 회차별 실습 자료 |
+| `slides/` | 회차별 수강생용 슬라이드 PDF |
 | `examples/` | 내 도메인 연결 예시 |
 | `docs/` | 아키텍처·개인 설계서·환경 운영 안내·그림 |
 
