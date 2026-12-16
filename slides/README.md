@@ -1,0 +1,10 @@
+# 수강생용 슬라이드
+
+회차 슬라이드 PDF는 회차마다 이 폴더에 추가합니다. 회차별 실습 자료는 [회차별 실습 안내](../labs/README.md)에 있습니다.
+
+| 회차 | 제목 | 장 수 | 파일 |
+|---|---|---|---|
+| 2회차 | PostgreSQL의 변경이 Kafka 이벤트가 되기까지 | 22장 | [`02-session02.pdf`](02-session02.pdf) |
+| 3회차 | Kafka 원문이 Iceberg Bronze에 보이기까지 | 24장 | [`03-session03.pdf`](03-session03.pdf) |
+
+- Explorer 예제 이름 옆의 "N장 · 실습 N"에서 N장은 이 PDF의 장 번호입니다(예: 2회차 15장 = `02-session02.pdf`의 15/22).
