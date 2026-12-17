@@ -29,6 +29,18 @@ SESSION04_LABS = {
     "4회차 · demo.sh 사례 · s04- 키의 버전과 Silver 행": "19장 · 실습 8",
 }
 
+SESSION05_LABS = {
+    "5회차 · 층별 행 수 · Silver 현재 상태·Silver core·Gold": "14장 · 실습 1",
+    "5회차 · 층별 마지막 갱신 · Bronze·Silver·Gold commit 시각": "14장 · 실습 2",
+    "5회차 · 철회·정정 사례 추적 · Silver 현재 상태 → Silver core → Gold": "14장 · 실습 3",
+    "5회차 · Gold 다시 계산 · Silver 현재 상태로 대조": "15장 · 실습 4",
+    "5회차 · Gold 빌드 이력 · dbt 실행마다 새 snapshot": "15장 · 실습 5",
+    "5회차 · 조인 전에 묶기 · 먼저 조인하면 결제액이 부풂": "16장 · 실습 6",
+    "5회차 · 일별 마트 · 주문 마트 합계와 대조": "16장 · 실습 7",
+    "5회차 · 테스트 규칙을 SQL로 · 0행이면 통과": "17장 · 실습 8",
+    "5회차 · 새 사례 · demo.sh가 만든 s05- 키": "17장 · 실습 9",
+}
+
 
 def example_names():
     # 회차 예제만 JSON 형식의 큰따옴표 줄이에요. 기본 예제는 표기를 붙이지 않아요.
@@ -47,10 +59,10 @@ def example_labs():
 
 
 class ExampleLabsTests(unittest.TestCase):
-    def test_every_session_two_three_and_four_example_has_a_lab(self):
+    def test_every_session_two_to_five_example_has_a_lab(self):
         labs = example_labs()
-        lessons = [name for name in example_names() if name.startswith(("2회차 · ", "3회차 · ", "4회차 · "))]
-        self.assertEqual(len(lessons), 25)
+        lessons = [name for name in example_names() if name.startswith(("2회차 · ", "3회차 · ", "4회차 · ", "5회차 · "))]
+        self.assertEqual(len(lessons), 34)
         for name in lessons:
             with self.subTest(name=name):
                 self.assertIn(name, labs)
@@ -60,7 +72,7 @@ class ExampleLabsTests(unittest.TestCase):
         for name in example_labs():
             with self.subTest(name=name):
                 self.assertIn(name, names)
-                self.assertRegex(name, r"^[234]회차 · ")
+                self.assertRegex(name, r"^[2-5]회차 · ")
 
     def test_lab_format(self):
         for name, lab in example_labs().items():
@@ -68,7 +80,7 @@ class ExampleLabsTests(unittest.TestCase):
                 self.assertRegex(lab, r"^\d+장 · 실습 \d+$")
 
     def test_lab_numbers_are_unique_within_a_session(self):
-        for session, count in (("2회차", 9), ("3회차", 8), ("4회차", 8)):
+        for session, count in (("2회차", 9), ("3회차", 8), ("4회차", 8), ("5회차", 9)):
             numbers = sorted(int(lab.rsplit(" ", 1)[1]) for name, lab in example_labs().items()
                              if name.startswith(session))
             with self.subTest(session=session):
@@ -93,6 +105,14 @@ class ExampleLabsTests(unittest.TestCase):
         ordered = [name for name in example_names() if name.startswith("4회차")]
         self.assertEqual(ordered, list(SESSION04_LABS))
         self.assertEqual([int(labs[name].rsplit(" ", 1)[1]) for name in ordered], list(range(1, 9)))
+
+    def test_session_five_labs_match_the_deck(self):
+        # 덱 05-session05-student.pdf(22장)의 14~17장. 실습 번호는 Explorer 목록 순서와 같아요.
+        labs = example_labs()
+        self.assertEqual({name: lab for name, lab in labs.items() if name.startswith("5회차")}, SESSION05_LABS)
+        ordered = [name for name in example_names() if name.startswith("5회차")]
+        self.assertEqual(ordered, list(SESSION05_LABS))
+        self.assertEqual([int(labs[name].rsplit(" ", 1)[1]) for name in ordered], list(range(1, 10)))
 
     def test_button_shows_lab_and_keeps_name(self):
         self.assertIn("const lab=exampleLabs[name];if(lab)b.prepend(el('span',lab,'example-lab'));", HTML)
