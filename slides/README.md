@@ -4,6 +4,7 @@
 
 | 회차 | 제목 | 장 수 | 파일 |
 |---|---|---|---|
+| 1회차 | CDC로 구축하는 준실시간 OLAP과 SSOT | 18장 | [`01-session01.pdf`](01-session01.pdf) |
 | 2회차 | PostgreSQL의 변경이 Kafka 이벤트가 되기까지 | 22장 | [`02-session02.pdf`](02-session02.pdf) |
 | 3회차 | Kafka 원문이 Iceberg Bronze에 보이기까지 | 24장 | [`03-session03.pdf`](03-session03.pdf) |
 
