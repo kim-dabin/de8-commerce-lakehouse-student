@@ -62,11 +62,12 @@ SELECT payload, topic, partition_id, kafka_offset FROM lake.bronze.price_offers 
 ## 5. Silver 현재 상태
 
 - [ ] 고칠 파일은 `scripts/pipeline.py`입니다. `MODELS = {`, `CREATE TABLE IF NOT EXISTS lake.silver.{table}`, `MERGE INTO lake.silver.{table}`, `get_json_object(payload, '$.op')='d'`를 검색합니다.
-- [ ] 일반형은 `"<table>": ("<pk>", {"<pk>": "STRING", ...})`입니다. 예시는 `04-silver-models.py`의 `price_offers`·`offer_id`·BIGINT 가격입니다. DDL·MERGE 자체는 기존 반복 처리가 담당합니다. DELETE의 before, 상태 변경의 after를 사용하며 삭제 처리 코드를 따로 바꾸지 않습니다.
+- [ ] 일반형은 `"<table>": ("<pk>", {"<pk>": "STRING", ...})`입니다. 복합 키는 `"<table>": (("<pk1>", "<pk2>"), {...})`처럼 튜플로 적고, 키 컬럼 중 하나라도 NULL인 행은 Silver에서 빠집니다. 예시는 `04-silver-models.py`의 `price_offers`·`offer_id`·BIGINT 가격입니다. DDL·MERGE 자체는 기존 반복 처리가 담당합니다. DELETE의 before, 상태 변경의 after를 사용하며 삭제 처리 코드를 따로 바꾸지 않습니다.
 - [ ] Bronze 기대 이벤트가 commit된 다음 `./scripts/lab.sh exec -T runner python scripts/pipeline.py --silver-only`를 실행합니다. 아래 일반형·예시에서 키당 1행인지, DELETE 시 행을 보존하며 삭제 표시가 생기는지 확인합니다.
 
 ```sql
 SELECT <pk>, count(*) FROM lake.silver.<table> GROUP BY <pk> HAVING count(*)<>1;
+-- 복합 키: GROUP BY <pk1>, <pk2>
 SELECT * FROM lake.silver.<table> ORDER BY <pk>;
 SELECT offer_id, count(*) FROM lake.silver.price_offers GROUP BY offer_id HAVING count(*)<>1;
 SELECT offer_id, price, status, is_deleted, source_lsn, kafka_offset FROM lake.silver.price_offers ORDER BY offer_id;

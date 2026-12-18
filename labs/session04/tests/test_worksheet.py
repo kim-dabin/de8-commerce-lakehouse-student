@@ -50,8 +50,8 @@ class WorksheetTests(unittest.TestCase):
 
     def test_code_reading_names_real_code(self):
         for text in ('MODELS = {', 'CREATE TABLE IF NOT EXISTS lake.silver.{table}', "get_json_object(payload, '$.op')='d'",
-                     "COALESCE(CAST(get_json_object(payload,'$.source.lsn') AS BIGINT),-1)", 'WHERE rn=1 AND {pk} IS NOT NULL',
-                     'MERGE INTO lake.silver.{table} t USING incoming_{table} s ON t.{pk}=s.{pk}', 'WHEN NOT MATCHED THEN INSERT',
+                     "COALESCE(CAST(get_json_object(payload,'$.source.lsn') AS BIGINT),-1)", 'WHERE rn=1 AND {pk_present}', 'PARTITION BY {pk} ORDER BY',
+                     'MERGE INTO lake.silver.{table} t USING incoming_{table} s ON {on}', 'WHEN NOT MATCHED THEN INSERT',
                      'is_deleted BOOLEAN, source_lsn BIGINT, kafka_offset BIGINT, source_ts_ms BIGINT', '"--silver-only"'):
             with self.subTest(text=text):
                 self.assertIn(text, PIPELINE)

@@ -14,7 +14,7 @@
 -- 4. COALESCE(CAST(get_json_object(payload,'$.source.lsn') AS BIGINT),-1): LSN이 없으면 -1로 두어 가장 오래된 것으로 봅니다.
 -- 5. row_number() OVER(PARTITION BY {pk} ORDER BY source_lsn DESC, kafka_offset DESC)와 WHERE rn=1:
 --    Bronze 전체에서 키마다 한 버전만 남깁니다. LSN이 크면 최신, LSN이 같으면 offset이 큰 쪽입니다.
--- 6. MERGE INTO lake.silver.{table} t USING incoming_{table} s ON t.{pk}=s.{pk}
+-- 6. MERGE INTO lake.silver.{table} t USING incoming_{table} s ON {on}   (키 하나면 t.order_id=s.order_id, 복합 키면 키마다 AND)
 --    WHEN MATCHED AND (s.source_lsn > t.source_lsn OR (같은 LSN AND s.kafka_offset > t.kafka_offset)) THEN UPDATE
 --    WHEN NOT MATCHED THEN INSERT. DELETE 분기는 없습니다. 삭제도 UPDATE로 is_deleted=true가 됩니다.
 -- 7. refresh()가 도는 때: bootstrap.sh 마지막, labs/session01/lab.sh <키> refresh, pipeline.py --silver-only.
@@ -129,8 +129,8 @@ LIMIT 10;
 -- ============================================================
 -- [E] 진단 — 먼저 볼 곳 (README의 진단 표와 같습니다)
 -- ============================================================
--- Bronze에는 새 변경이 있는데 Silver에 없음   → pipeline.py가 그 뒤에 돌았는지 봅니다. D-4나 lab.sh check의 insert·update 수가 0보다 큽니다.
--- Silver에 같은 키가 두 행 이상               → lab.sh check의 keys_with_more_than_one_row. MERGE의 ON 조건과 업무 키(MODELS의 pk)를 봅니다.
+-- Bronze에는 새 변경이 있는데 Silver에 없음   → pipeline.py가 그 뒤에 돌았는지 봅니다. D-4나 ./labs/session04/lab.sh check의 insert·update 수가 0보다 큽니다.
+-- Silver에 같은 키가 두 행 이상               → ./labs/session04/lab.sh check의 '키당 2행↑' 칸. MERGE의 ON 조건과 업무 키(MODELS의 pk)를 봅니다.
 -- Silver 값이 Bronze의 최신 버전과 다름      → D-2·D-3에서 그 키의 rank 1과 Silver의 source_lsn·kafka_offset을 비교합니다.
 -- 삭제한 키가 Silver에서 사라짐               → 이 코드는 행을 지우지 않습니다. is_deleted가 true인지 봅니다. Gold에서 거르는 것은 5회차입니다.
 -- 삭제 행의 업무 컬럼이 비어 있음             → 원천 테이블이 REPLICA IDENTITY FULL인지 봅니다(2회차). 아니면 before에 PK만 옵니다.

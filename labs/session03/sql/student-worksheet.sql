@@ -123,11 +123,11 @@ ORDER BY kafka_offset;
 -- ============================================================
 -- [E] 진단 — 먼저 볼 구간 (README의 진단 표와 같습니다)
 -- ============================================================
--- Kafka에는 있는데 Bronze에 없음      → lab.sh job으로 RUNNING 여부, lab.sh checkpoints로 최근 checkpoint가 COMPLETED인지,
+-- Kafka에는 있는데 Bronze에 없음      → ./labs/session03/lab.sh job으로 RUNNING 여부, ./labs/session03/lab.sh checkpoints로 최근 checkpoint가 COMPLETED인지,
 --                                      D-1로 그 뒤 commit이 있었는지 봅니다. topic-pattern에 그 토픽이 들어 있는지도 봅니다.
 -- checkpoint는 COMPLETED인데 snapshot이 없음 → 그 사이 새 데이터가 없었는지(빈 checkpoint) 먼저 봅니다.
 -- 행 수에 비해 데이터 파일이 많음      → D-2의 파일당 행 수와 checkpoint 간격을 봅니다.
--- 사례 하나의 지연이 유난히 김         → D-5에서 어느 구간이 긴지 봅니다. checkpoint 실패·재시작이 있었는지 lab.sh checkpoints로 봅니다.
+-- 사례 하나의 지연이 유난히 김         → D-5에서 어느 구간이 긴지 봅니다. checkpoint 실패·재시작이 있었는지 ./labs/session03/lab.sh checkpoints로 봅니다.
 
 -- 관찰 메모는 선택이며, 수업 중에는 파일을 제출하지 않습니다.
 -- 수업 후 복습 과제의 형식과 기한은 Discord 공지를 따릅니다.

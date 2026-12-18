@@ -339,7 +339,7 @@ cp .env.example .env              # 처음 한 번만
 
 5. 워크시트 [A]\~[E]를 작성하고 예측과 실제 결과가 달랐던 점, 남은 질문을 정리합니다. 과제 형식과 기한은 Discord 공지를 따릅니다.
 
-`lab.sh`는 조회만 합니다. 데이터를 넣거나 커넥터·slot·offset을 바꾸지 않고, Kafka도 consumer group 없이 읽어 Flink의 읽기 위치에 영향을 주지 않습니다.
+`./labs/session02/lab.sh`는 조회만 합니다. 데이터를 넣거나 커넥터·slot·offset을 바꾸지 않고, Kafka도 consumer group 없이 읽어 Flink의 읽기 위치에 영향을 주지 않습니다.
 
 Kafka 토픽은 보존 기간을 따로 설정하지 않았으므로 Kafka 기본값(7일)을 따릅니다. 오래전에 만든 사례는 Kafka 조회에서 비어 있을 수 있고, Bronze에는 그대로 남아 있습니다. 그럴 때는 `./labs/session01/lab.sh s01-review-run payment`처럼 새 키로 1회차 사례를 다시 만들어 확인합니다. 순서는 [1회차 `demo.sh`](../session01/demo.sh)를 참고합니다.
 

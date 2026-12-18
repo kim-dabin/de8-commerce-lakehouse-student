@@ -55,7 +55,7 @@ Silver(4회차)와 Gold는 아직 다루지 않았다. 이후 회차에서 키�
 증상:   bootstrap.sh가 "Previous job has no saved stop point"로 제출을 거부했다.
 원인:   jobs/overview가 빈 목록이었고 .runtime/flink-state.json에 savepoint 경로가 없었다. JobManager가 꺼지며 job이 사라졌다.
 복구:   이전 job id 폴더에서 _metadata가 있는 마지막 chk-N을 골라 savepoint 경로로 적고 bootstrap.sh를 다시 실행했다.
-확인:   lab.sh job의 restored=1, 토픽별 bronze_rows = distinct_positions, last_offset = 끝 offset − 1, offsets_not_in_bronze = 삭제 이벤트 수.
+확인:   ./labs/session03/lab.sh job의 restored=1, 토픽별 bronze_rows = distinct_positions, last_offset = 끝 offset − 1, offsets_not_in_bronze = 삭제 이벤트 수.
 ```
 
 "RUNNING이 됐다"는 확인이 아니다. 확인 줄에는 대조한 숫자를 적는다.
