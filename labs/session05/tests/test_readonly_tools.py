@@ -16,8 +16,8 @@ def sql_statements(path):
 class LabTests(unittest.TestCase):
     def test_lab_sh_runs_dbt_read_commands_and_the_read_only_tool(self):
         text = (LAB / 'lab.sh').read_text()
-        self.assertEqual(set(re.findall(r'runner dbt (\w+)', text)), {'ls', 'compile', 'test'})
-        self.assertEqual(set(re.findall(r'python (\S+)', text)), {'labs/session05/gold_trace.py'})
+        self.assertEqual(set(re.findall(r'runner dbt (\w+)', text)), {'compile', 'test'})
+        self.assertEqual(set(re.findall(r'python ([\w/.]+)', text)), {'labs/session05/gold_trace.py'})
         self.assertNotRegex(text, r'dbt (run|build|seed|snapshot)|--store-failures|--full-refresh')
         for word in ('psql', 'INSERT', 'UPDATE', 'demo.sh', 'pipeline.py', 'bootstrap', 'stop.sh', 'restart'):
             self.assertNotIn(word, text)
@@ -31,11 +31,35 @@ class LabTests(unittest.TestCase):
                 self.assertEqual(run.returncode, 2)
                 self.assertTrue(run.stderr)
 
+    def test_lab_sh_mistakes_show_the_command_to_type(self):
+        # Mistakes seen in class: order reversed, a row key, a full table name, an unknown model.
+        cases = {('trace', 's01-demo-d'): './labs/session05/lab.sh s01-demo-d trace',
+                 ('s01-demo-d-o1', 'trace'): './labs/session05/lab.sh s01-demo-d trace',
+                 ('lake.gold.mart_order_settlement',): '테이블 이름이 아니에요',
+                 ('compiled', 'lake.silver.payments'): './labs/session05/lab.sh compiled mart_order_settlement',
+                 ('s01-demo-d',): './labs/session05/lab.sh s01-demo-d trace',
+                 ('check', '--limit', '3'): '--json만',
+                 (): './labs/session05/lab.sh dag'}
+        for args, hint in cases.items():
+            with self.subTest(args=args):
+                run = subprocess.run([str(LAB / 'lab.sh'), *args], capture_output=True, text=True)
+                self.assertEqual(run.returncode, 2)
+                self.assertIn(hint, run.stderr)
+
+    def test_scripts_lab_sh_points_lab_commands_to_the_session_tools(self):
+        # ./lab.sh check typed inside scripts/ reaches the compose wrapper; it must not run docker compose.
+        for args in (['check'], ['plan', 'lake.silver.payments'], ['dag'], ['s05-run-1', 'trace'], ['freshness']):
+            with self.subTest(args=args):
+                run = subprocess.run(['./lab.sh', *args], cwd=ROOT / 'scripts', capture_output=True, text=True)
+                self.assertEqual(run.returncode, 2)
+                self.assertIn('./labs/session05/lab.sh check', run.stderr)
+                self.assertIn('Docker Compose 래퍼', run.stderr)
+
     def test_gold_trace_selects_and_tests_only(self):
         text = (LAB / 'gold_trace.py').read_text()
         self.assertNotRegex(text, r'requests\.|KafkaProducer|psycopg2')
         self.assertNotRegex(text, r'(?i)\b(insert|update|merge|delete|create|drop|alter|truncate|refresh|call)\s+(into|table|from|lake)')
-        self.assertEqual(re.findall(r"\['dbt', '(\w+)'", text), ['test'])
+        self.assertEqual(re.findall(r"\['dbt', '(\w+)'", text), ['test', 'ls'])
         # The extra rule is copied into a throwaway project, never into the repository's dbt folder.
         self.assertIn("tempfile.TemporaryDirectory(prefix='session05-dbt-')", text)
         self.assertIn("shutil.copy(RULE, project / 'tests' / RULE.name)", text)
@@ -86,7 +110,7 @@ class DemoTests(unittest.TestCase):
         self.assertNotRegex(text, r'session0[13]/(demo|lab)\.sh|flink_state|stop\.sh|bootstrap|--full-refresh')
 
     def test_demo_rejects_bad_keys_before_docker(self):
-        for args in (['s01-demo-d'], ["s05-x'1"], ['s05-ok', 'extra']):
+        for args in (['s01-demo-d'], ["s05-x'1"], ['s05-ok', 'extra'], ['s05-run-r1']):
             with self.subTest(args=args):
                 run = subprocess.run([str(LAB / 'demo.sh'), *args], capture_output=True, text=True)
                 self.assertEqual(run.returncode, 2)
