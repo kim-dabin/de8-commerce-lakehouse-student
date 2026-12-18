@@ -30,19 +30,24 @@ psql < labs/session04/sql/demo-changes.sql
 ./labs/session04/lab.sh "$namespace" wait --table payments
 ./labs/session04/lab.sh "$namespace" wait --table refunds --events 3
 
-echo "2/5 MERGE 전이에요. Bronze에는 버전 세 개, Silver에는 이 키의 행이 아직 없어요."
+echo
+echo "2/5 MERGE 전이에요. 볼 곳: [refunds] Bronze 버전 세 줄(순위 1이 25000), Silver 행 (없음), plan의 이 키 insert."
 ./labs/session04/lab.sh "$namespace" versions
 ./labs/session04/lab.sh plan refunds
 
-echo "3/5 Silver MERGE 1회차예요."
+echo
+echo "3/5 Silver MERGE 1회차예요. 볼 곳: [refunds] Silver 행 한 줄 25000, 'Silver가 순위 1 버전을 가짐: 예'."
 merge
 ./labs/session04/lab.sh "$namespace" versions
 
+echo
 echo "4/5 같은 Bronze로 Silver MERGE를 한 번 더 돌려요."
 merge
 
-echo "5/5 행 수와 값은 그대로인지, MERGE마다 snapshot이 어떻게 남았는지 봐요."
+echo
+echo "5/5 볼 곳: check의 refunds 줄이 키당 2행↑ 0, insert / update 0 / 0, snapshots 맨 위가 overwrite이고 added = deleted."
 ./labs/session04/lab.sh check
 ./labs/session04/lab.sh snapshots refunds --limit 3
 
+echo
 echo "Explorer 예제 '4회차 · demo.sh 사례 · s04- 키의 버전과 Silver 행'에서도 확인해요."

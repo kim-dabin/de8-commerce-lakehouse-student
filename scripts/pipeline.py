@@ -27,7 +27,11 @@ def query(cursor, sql):
     return cursor.fetchall()
 
 def refresh(cursor):
-    for table, (pk, fields) in MODELS.items():
+    for table, (key, fields) in MODELS.items():
+        keys = [key] if isinstance(key, str) else list(key)  # one key column, or a tuple of columns
+        pk = ", ".join(keys)
+        pk_present = " AND ".join(f"{k} IS NOT NULL" for k in keys)
+        on = " AND ".join(f"t.{k}=s.{k}" for k in keys)
         ddl = ", ".join(f"{k} {v}" for k,v in fields.items())
         cursor.execute(f"CREATE TABLE IF NOT EXISTS lake.silver.{table} ({ddl}, is_deleted BOOLEAN, source_lsn BIGINT, kafka_offset BIGINT, source_ts_ms BIGINT) USING iceberg")
         casts = ", ".join(f"CAST(get_json_object(row_json, '$.{k}') AS {v}) AS {k}" for k,v in fields.items())
@@ -44,11 +48,11 @@ def refresh(cursor):
           FROM lake.bronze.{table} WHERE topic='cdc.public.{table}'
         ), typed AS (SELECT {casts}, is_deleted, source_lsn, kafka_offset, source_ts_ms FROM envelopes),
         ranked AS (SELECT *, row_number() OVER(PARTITION BY {pk} ORDER BY source_lsn DESC, kafka_offset DESC) rn FROM typed)
-        SELECT * FROM ranked WHERE rn=1 AND {pk} IS NOT NULL
+        SELECT * FROM ranked WHERE rn=1 AND {pk_present}
         """)
         columns = list(fields) + ["is_deleted", "source_lsn", "kafka_offset", "source_ts_ms"]
         assigns = ", ".join(f"t.{c}=s.{c}" for c in columns)
-        cursor.execute(f"""MERGE INTO lake.silver.{table} t USING incoming_{table} s ON t.{pk}=s.{pk}
+        cursor.execute(f"""MERGE INTO lake.silver.{table} t USING incoming_{table} s ON {on}
           WHEN MATCHED AND (s.source_lsn > t.source_lsn OR (s.source_lsn=t.source_lsn AND s.kafka_offset>t.kafka_offset))
           THEN UPDATE SET {assigns}
           WHEN NOT MATCHED THEN INSERT ({','.join(columns)}) VALUES ({','.join('s.'+c for c in columns)})""")
@@ -82,7 +86,7 @@ def main():
     cursor.close();conn.close()
     if not args.silver_only:
         subprocess.run(["dbt","build","--project-dir","dbt","--profiles-dir","dbt"],check=True)
-    print("Silver refreshed; requested dbt models/tests completed.")
+    print("Silver refreshed; dbt skipped (--silver-only)." if args.silver_only else "Silver refreshed; requested dbt models/tests completed.")
 
 if __name__ == "__main__":
     main()

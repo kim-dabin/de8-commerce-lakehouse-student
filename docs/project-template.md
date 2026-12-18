@@ -24,7 +24,7 @@
 | 원천 테이블·변경 입력 | DDL·PK/FK·수정/삭제 사례, 이전 값이 필요한 범위의 replica identity, publication 대상과 개인 예제 생성기 |
 | Debezium | `scripts/configure.py`의 포함 테이블과 publication 설정 |
 | Kafka·Flink | 테이블별 토픽과 `flink/ingest.sql.template`의 topic-pattern, Bronze 입력 범위 |
-| Silver | `scripts/pipeline.py`의 MODELS·업무 키·컬럼·최신 판단·삭제 처리 |
+| Silver | `scripts/pipeline.py`의 MODELS·업무 키(복합 키면 컬럼 튜플)·컬럼·최신 판단·삭제 처리 |
 | dbt | sources와 모델·지표 정의·테스트의 테이블 및 컬럼 참조 |
 
 수집 중인 공통 환경에 설정을 바로 덮어쓰지 않는다. 개인 환경에서 연결 범위를 맞추고, 같은 키의 신규·수정·삭제가 각 계층에서 기대한 결과로 이어지는지 확인한다.

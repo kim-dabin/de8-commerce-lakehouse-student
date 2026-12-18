@@ -3,7 +3,7 @@
 # Bronze and Silver are read with SELECT; no DML, MERGE, Silver refresh or table change.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-usage='Usage: lab.sh check | plan [table] [--limit N] | snapshots [table] [--limit N]
+usage='Usage: lab.sh check | plan [table] [--limit N] | snapshots [table] [--limit N]   (add --json for every field)
        lab.sh s01-name-run|s03-name-run|s04-name-run versions | wait [--table T] [--events N] [--timeout S]'
 first="${1:?$usage}"
 shift

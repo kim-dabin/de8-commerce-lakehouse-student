@@ -171,8 +171,8 @@ Silver가 비어 있던 테이블에 새 키만 들어가는 첫 MERGE는 `appen
 
 | 관찰 | 먼저 확인할 것 |
 |---|---|
-| Bronze에는 새 변경이 있는데 Silver에 없음 | 그 뒤에 `pipeline.py`가 돌았는지. 실습 5·6이나 `lab.sh check`의 insert·update 수가 0보다 큽니다. |
-| Silver에 같은 키가 두 행 이상 | `lab.sh check`의 `keys_with_more_than_one_row`. `MODELS`의 업무 키가 정말 한 행을 가리키는지 봅니다. |
+| Bronze에는 새 변경이 있는데 Silver에 없음 | 그 뒤에 `pipeline.py`가 돌았는지. 실습 5·6이나 `./labs/session04/lab.sh check`의 insert·update 수가 0보다 큽니다. |
+| Silver에 같은 키가 두 행 이상 | `./labs/session04/lab.sh check`의 `키당 2행↑` 칸. `MODELS`의 업무 키가 정말 한 행을 가리키는지 봅니다. |
 | Silver 값이 Bronze 최신 버전과 다름 | 그 키의 `version_rank` 1과 Silver의 `source_lsn`·`kafka_offset`. MERGE 뒤에 들어온 변경인지 봅니다. |
 | 삭제한 키가 Silver에서 사라짐 | 이 코드는 행을 지우지 않습니다. `is_deleted`가 true인지 봅니다. |
 | 삭제 행의 업무 컬럼이 비어 있음 | 원천 테이블이 `REPLICA IDENTITY FULL`인지(2회차). 아니면 `before`에 PK만 옵니다. |
@@ -198,18 +198,50 @@ Explorer의 **SQL** 탭에서 **4회차** 버튼을 누르면 아래 8개가 수
 
 ## 내 도메인 Silver 만들기
 
-오늘부터 내 도메인 테이블로 같은 일을 합니다. 공통 `refresh()`는 `MODELS`에 항목을 추가하면 새 테이블에도 같은 DDL·최신 버전 선택·MERGE를 만들어 줍니다. 예시는 [`examples/personal-domain/`](../../examples/personal-domain/README.md)의 상품 `products`·가격 `price_offers`입니다.
+오늘부터 내 도메인 테이블로 같은 일을 합니다. 공통 `refresh()`는 `MODELS`에 항목을 추가하면 새 테이블에도 같은 DDL·최신 버전 선택·MERGE를 만들어 줍니다. 예시는 [`examples/personal-domain/`](../../examples/personal-domain/README.md)의 상품 `products`·가격 `price_offers`이고, 복합 키 예시로 판매자별 재고 `seller_stock`(키: `seller_id`, `product_id`)을 함께 씁니다.
 
 **전제:** 내 테이블의 Bronze(`lake.bronze.<테이블>`)에 c·u·d가 들어와 있어야 합니다. Silver는 Bronze만 읽습니다. 아직이면 [개인 도메인 연결 예시](../../examples/personal-domain/README.md)의 적용 순서 1\~3, 6번(원천 DDL·Debezium 포함 테이블·토픽·Flink Bronze)을 먼저 합니다. `MODELS`에 넣은 테이블의 Bronze가 없으면 `refresh()`가 그 테이블에서 실패하고, 마지막에 `refresh()`를 돌리는 `bootstrap.sh`도 함께 실패합니다. 공통 파일은 개인 브랜치나 복사본에서 고칩니다.
 
-1. **한 행의 의미와 업무 키를 정합니다.** Silver 한 행이 무엇인지 한 문장으로 적고, 그 행을 가리키는 키 컬럼 하나를 고릅니다. `MODELS`는 키 컬럼을 하나만 받습니다(`PARTITION BY <키>`, `ON t.<키>=s.<키>`). 복합 키라면 원천에 단일 키 컬럼을 두는 쪽이 간단합니다.
-2. **`MODELS`에 항목을 넣습니다.** [`04-silver-models.py`](../../examples/personal-domain/04-silver-models.py)의 항목처럼 `"<테이블>": ("<키>", {"<키>": "STRING", ...})` 모양으로 `scripts/pipeline.py`의 `MODELS` 딕셔너리 안에 추가합니다. 기존 세 항목은 지우지 않습니다. 파일 자체는 실행하지 않습니다.
+아래 명령은 모두 **저장소 폴더 맨 위에서** 칩니다. `scripts/` 안에 들어가 `./lab.sh check`처럼 치면 Docker Compose 래퍼(`scripts/lab.sh`)가 받아 안내만 하고 끝납니다.
+
+### 6단계 한눈에
+
+출력 발췌는 `price_offers`·`seller_stock`을 연결한 격리 환경에서 실제로 나온 값입니다. LSN·offset·시각·행 수는 환경과 그동안 실행한 횟수마다 다릅니다.
+
+| 단계 | 할 일 | 실행할 명령·SQL | 제대로 되면 보이는 것 | 안 되면 먼저 볼 곳 |
+|---|---|---|---|---|
+| 1 | Silver 한 행의 의미와 업무 키를 정한다 | 설계서에 한 문장. 원천에서 `\d price_offers`로 PRIMARY KEY 확인 | 키 = 원천 PK 컬럼(들). `offer_id` 하나, `seller_stock`은 `(seller_id, product_id)` | 키로 고른 컬럼이 한 행을 가리키지 않으면 5단계에서 `키당 2행↑`가 0보다 큼 |
+| 2 | `scripts/pipeline.py`의 `MODELS`에 항목을 넣는다 | `"price_offers": ("offer_id", {...})`, 복합 키는 `"seller_stock": (("seller_id", "product_id"), {...})` | `./labs/session04/lab.sh check`에 내 테이블 줄이 생김: `products  product_id  …  Silver 테이블 없음: MERGE를 한 번 돌리면 생겨요` | `Bronze 테이블 없음: 원천·토픽·Flink 연결부터` → 전제 단계로 |
+| 3 | Bronze 원문으로 컬럼 이름·값 모양을 본다 | 아래 3번의 SQL | `after_row`에 `"price":9000`처럼 컬럼 이름 그대로, 숫자는 따옴표 없이 | 이름이 다르면 `MODELS` 컬럼 이름을 원문에 맞춤. 값이 숫자가 아닌 모양이면 4번의 타입 설명 |
+| 4 | Silver를 만든다 (MERGE) | `./scripts/lab.sh exec -T runner python scripts/pipeline.py --silver-only` | `Silver refreshed; dbt skipped (--silver-only).` | `JDBC catalog is initialized without view support`가 섞인 긴 오류 = `MODELS`의 어떤 테이블의 Bronze가 없음(Spark가 테이블을 못 찾아 뷰로 찾다 실패). `check`의 `Bronze 테이블 없음` 줄을 봄 |
+| 5 | 키당 한 행인지, 다음 MERGE가 할 일이 없는지 본다 | `./labs/session04/lab.sh check`, `./labs/session04/lab.sh plan price_offers` | `price_offers  offer_id  3  0  0  0 / 0 / 3  예` (Silver 행 3, 키당 2행↑ 0, 다음 MERGE 0 / 0 / 3, Bronze 따라옴 예) | `키당 2행↑` > 0 → 1단계 키. insert·update > 0 → 그 뒤 MERGE를 안 돌림 |
+| 6 | 신규·수정·삭제·재실행 사례마다 기대값과 대조한다 | 원천 SQL 한 단계 → `plan` → MERGE → Silver 조회 (아래 시나리오) | 수정·삭제 키가 `plan`에서 `update`, MERGE 뒤 Silver 값·`is_deleted`·`source_lsn`이 Bronze 최신 버전과 같음 | Bronze 행이 안 늘면 커넥터·Flink(3회차 `./labs/session03/lab.sh job`). Silver 값이 NULL이면 3단계 |
+
+### 단계별 설명
+
+1. **한 행의 의미와 업무 키를 정합니다.** Silver 한 행이 무엇인지 한 문장으로 적고, 그 행을 가리키는 키를 고릅니다. 보통 원천 테이블의 PRIMARY KEY와 같습니다. 키가 컬럼 하나면 문자열로, 여러 컬럼이 함께 키(복합 키)면 튜플로 적습니다.
+
+   ```python
+   "price_offers": ("offer_id", {...}),                       # 키 하나
+   "seller_stock": (("seller_id", "product_id"), {...}),      # 복합 키: 두 컬럼이 모두 같아야 같은 행
+   ```
+
+   복합 키면 `refresh()`가 `PARTITION BY seller_id, product_id`, `ON t.seller_id=s.seller_id AND t.product_id=s.product_id`로 만듭니다. 키 컬럼 중 하나라도 NULL인 행은 `WHERE rn=1 AND seller_id IS NOT NULL AND product_id IS NOT NULL`에서 빠져 Silver에 들어가지 않습니다.
+2. **`MODELS`에 항목을 넣습니다.** [`04-silver-models.py`](../../examples/personal-domain/04-silver-models.py)의 항목처럼 `scripts/pipeline.py`의 `MODELS` 딕셔너리 안에 추가합니다. 기존 세 항목은 지우지 않습니다. 파일 자체는 실행하지 않습니다.
 
    ```python
    "price_offers": ("offer_id", {"offer_id": "STRING", "product_id": "STRING", "seller_id": "STRING", "price": "BIGINT", "status": "STRING"}),
+   "seller_stock": (("seller_id", "product_id"), {"seller_id": "STRING", "product_id": "STRING", "stock": "BIGINT", "status": "STRING"}),
    ```
 
-3. **컬럼 이름과 타입을 Bronze 원문으로 확인합니다.** 키는 원문 JSON의 필드 이름(= 원천 컬럼 이름)과 같아야 합니다. 값의 모양도 봅니다. 공통 예제처럼 금액은 `bigint`, 시각은 `timestamptz`(원문에 ISO 문자열)이면 `CAST`가 그대로 됩니다. `numeric`, `date`, 시간대 없는 `timestamp`는 이 커넥터 설정에서 문자열 날짜·숫자가 아닌 모양(인코딩된 값, 일수·밀리초 숫자)으로 올 수 있어 `CAST` 결과가 NULL이 될 수 있습니다.
+   넣은 뒤 바로 `./labs/session04/lab.sh check`를 치면 아직 MERGE 전이라 내 테이블이 이렇게 보입니다(가운데 칸 생략).
+
+   ```text
+   products      product_id    …   Silver 테이블 없음: MERGE를 한 번 돌리면 생겨요
+   wishlists     wishlist_id   …   Bronze 테이블 없음: 원천·토픽·Flink 연결부터
+   ```
+
+3. **컬럼 이름과 타입을 Bronze 원문으로 확인합니다.** 키는 원문 JSON의 필드 이름(= 원천 컬럼 이름)과 같아야 합니다. 값의 모양도 봅니다. 공통 예제처럼 금액은 `bigint`, 시각은 `timestamptz`(원문에 ISO 문자열)이면 `CAST`가 그대로 됩니다. `numeric`, `date`, 시간대 없는 `timestamp`는 이 커넥터 설정에서 문자열 날짜·숫자가 아닌 모양(인코딩된 값, 일수·밀리초 숫자)으로 올 수 있어 `CAST` 결과가 NULL이 될 수 있습니다. Explorer에서 실행하거나, 저장소 폴더 맨 위에서 `./scripts/lab.sh exec -T runner python scripts/pipeline.py --sql "<SQL>"`로 실행합니다.
 
    ```sql
    SELECT kafka_offset, get_json_object(payload,'$.op') op, get_json_object(payload,'$.after') after_row,
@@ -217,22 +249,33 @@ Explorer의 **SQL** 탭에서 **4회차** 버튼을 누르면 아래 8개가 수
    FROM lake.bronze.<테이블> ORDER BY kafka_offset DESC LIMIT 5;
    ```
 
-4. **Silver를 만듭니다.** 기대한 Bronze 이벤트가 commit된 뒤에 실행합니다.
+   `price_offers`에서 가격을 바꾼 이벤트 한 줄은 이렇게 나왔습니다. `before_row`에 바뀌기 전 값이 있는 것은 원천이 `REPLICA IDENTITY FULL`이기 때문입니다.
+
+   ```text
+   3  u  after_row  {"offer_id":"OF-001","product_id":"PD-001","seller_id":"SELLER-A","price":9000,"status":"active"}
+         before_row {"offer_id":"OF-001","product_id":"PD-001","seller_id":"SELLER-A","price":10000,"status":"active"}
+   ```
+
+4. **Silver를 만듭니다.** 기대한 Bronze 이벤트가 commit된 뒤에 실행합니다. `MODELS`의 모든 테이블을 한 번에 갱신합니다.
 
    ```bash
    ./scripts/lab.sh exec -T runner python scripts/pipeline.py --silver-only
    ```
 
-5. **맞는지 확인합니다.** `lab.sh check`·`plan`·`snapshots`는 `MODELS`를 읽으므로 내 테이블도 그대로 보입니다.
+   ```text
+   Silver refreshed; dbt skipped (--silver-only).
+   ```
+
+5. **맞는지 확인합니다.** `./labs/session04/lab.sh check`·`plan`·`snapshots`는 `MODELS`를 읽으므로 내 테이블도 그대로 보입니다. 테이블 이름은 `price_offers`로 써도, `lake.silver.price_offers`로 써도 됩니다. 출력 읽는 법은 아래 [lab.sh 명령별 출력 예시](#labssession04labsh-명령별-출력-예시)에 있습니다.
 
    ```bash
-   ./labs/session04/lab.sh check                 # 내 테이블의 keys_with_more_than_one_row = 0, next_merge가 모두 unchanged
-   ./labs/session04/lab.sh plan <테이블>          # 새 변경을 넣은 뒤: 그 키가 insert 또는 update
-   ./labs/session04/lab.sh snapshots <테이블>
+   ./labs/session04/lab.sh check                 # 내 테이블 줄: 키당 2행↑ 0, 다음 MERGE insert / update가 0 / 0
+   ./labs/session04/lab.sh plan price_offers     # 새 변경을 넣은 뒤: 그 키가 insert 또는 update
+   ./labs/session04/lab.sh snapshots price_offers
    ```
 
    ```sql
-   -- 키당 한 행: 0행이어야 합니다.
+   -- 키당 한 행: 0행이어야 합니다. 복합 키면 GROUP BY seller_id, product_id
    SELECT <키>, count(*) FROM lake.silver.<테이블> GROUP BY <키> HAVING count(*) <> 1;
    -- 한 키의 Bronze 이력과 Silver 현재 상태
    SELECT kafka_offset, get_json_object(payload,'$.op') op, CAST(get_json_object(payload,'$.source.lsn') AS BIGINT) source_lsn, payload
@@ -244,11 +287,36 @@ Explorer의 **SQL** 탭에서 **4회차** 버튼을 누르면 아래 8개가 수
    SELECT count(*) FROM lake.silver.<테이블> WHERE <컬럼> IS NULL;
    ```
 
-6. **변경 사례마다 기대값과 대조합니다.** 3회차에 적은 신규·수정·삭제 사례를 하나씩 원천에 넣고, 그때마다 Bronze → `pipeline.py --silver-only` → 위 확인을 반복합니다. 설계서의 "검증 시나리오" 표에 기대한 Silver 행(값, `is_deleted`)과 실제 결과를 적습니다.
-   - 신규: Silver에 한 행, `is_deleted=false`
-   - 수정: 같은 키 한 행, 값이 바뀌고 `source_lsn`이 커짐
-   - 삭제: 같은 키 한 행이 남고 `is_deleted=true`, 값은 삭제 직전 값
-   - 새 변경 없이 한 번 더 MERGE: 행 수와 값이 그대로
+   격리 환경에서 `price_offers`와 `seller_stock`의 키당 한 행 조회는 둘 다 `[]`(0행), `price IS NULL` 행 수는 `0`이었습니다.
+
+6. **변경 사례마다 기대값과 대조합니다.** 3회차에 적은 신규·수정·삭제 사례를 하나씩 원천에 넣고, 그때마다 `plan` → `pipeline.py --silver-only` → Silver 조회를 반복합니다. 설계서의 "검증 시나리오" 표에 기대한 Silver 행(값, `is_deleted`)과 실제 결과를 적습니다. 아래 두 시나리오가 실제로 나온 값입니다.
+
+### 시나리오 실제 값 — price_offers (키 하나)
+
+[`06-seed-create.sql`](../../examples/personal-domain/06-seed-create.sql)로 세 제안을 넣고, [`07-change-scenarios.sql`](../../examples/personal-domain/07-change-scenarios.sql)의 세 단계를 하나씩 실행한 뒤, 새 변경 없이 MERGE를 한 번 더 했습니다. 단계마다 바뀐 키만 적습니다. Bronze 값은 `after`(삭제는 `before`)의 `price`/`status`, Silver 조회는 `SELECT offer_id, price, status, is_deleted, source_lsn, kafka_offset FROM lake.silver.price_offers ORDER BY offer_id`입니다.
+
+| 단계 | 원천 SQL | 새 Bronze 행 (kafka_offset, op, source_lsn, 값) | `./labs/session04/lab.sh plan price_offers` | MERGE 뒤 Silver 행 (값, is_deleted, source_lsn) |
+|---|---|---|---|---|
+| 등록 | `06-seed-create.sql` (OF-001 10000, OF-002 12000, OF-003 14000) | 0 c 26935200 OF-001 10000/active, 1 c 26935480 OF-002, 2 c 26935640 OF-003 | `insert 3 · update 0 · unchanged 0`, Silver 테이블이 아직 없다는 줄 | OF-001 10000/active, false, 26935200 (세 행 모두 false) |
+| 가격 수정 | `UPDATE price_offers SET price=9000 WHERE offer_id='OF-001';` | 3 u 26936040 OF-001 9000/active | `OF-001  u  26936040  3  26935200  0  update` | OF-001 9000/active, false, 26936040 |
+| 판매 중지 | `UPDATE price_offers SET status='stopped' WHERE offer_id='OF-001';` | 4 u 26936296 OF-001 9000/stopped | `OF-001  u  26936296  4  26936040  3  update` | OF-001 9000/stopped, false, 26936296 (행은 남음) |
+| 삭제 | `DELETE FROM price_offers WHERE offer_id='OF-002';` | 5 d 26936616 OF-002 12000/active (`before` 값) | `OF-002  d  26936616  5  26935480  1  update` | OF-002 12000/active, **true**, 26936616 (행은 남고 삭제 표시) |
+| 다시 MERGE | 없음 | 없음 (6행 그대로) | `insert 0 · update 0 · unchanged 3`, `바뀔 키가 없어요` | 세 행 값 그대로. `check`의 `price_offers  offer_id  3  0  1  0 / 0 / 3  예` |
+
+- 삭제는 MERGE에서 `update`로 나옵니다. `MERGE`에 `DELETE` 분기가 없고, 삭제 이벤트가 더 큰 LSN의 새 버전이기 때문입니다.
+- 마지막 단계의 `snapshots price_offers` 맨 위는 `overwrite  3  3  3  1  1`입니다. 값을 바꾼 MERGE도 같은 모양이라, snapshot만으로는 값이 바뀌었는지 알 수 없습니다. 값은 `plan`과 Silver 조회로 봅니다.
+
+### 시나리오 실제 값 — seller_stock (복합 키)
+
+원천 DDL은 `PRIMARY KEY (seller_id, product_id)`이고 `REPLICA IDENTITY FULL`, publication `cdc_lab`에 추가했습니다. 토픽·Flink Bronze는 `price_offers`와 같은 방식으로 연결했습니다.
+
+| 단계 | 원천 SQL | 새 Bronze 행 (kafka_offset, op, source_lsn, stock/status) | `plan seller_stock` | MERGE 뒤 Silver 행 (stock, is_deleted, source_lsn) |
+|---|---|---|---|---|
+| 신규 | `INSERT INTO seller_stock VALUES ('SELLER-A','PD-001',5,'active'), ('SELLER-B','PD-001',3,'active'), ('SELLER-A','PD-002',7,'active');` | 0 c 26936856 5, 1 c 26937112 3, 2 c 26937272 7 | `insert 3`, 키는 `SELLER-A \| PD-001`처럼 두 컬럼을 이어 보임 | 세 행, 모두 false |
+| 수정 | `UPDATE seller_stock SET stock=2 WHERE seller_id='SELLER-A' AND product_id='PD-001';` | 3 u 26937912 2/active | `SELLER-A \| PD-001  u  26937912  3  26936856  0  update` | SELLER-A·PD-001 2, false, 26937912. 같은 `seller_id`의 SELLER-A·PD-002(7)는 그대로 |
+| 삭제 | `DELETE FROM seller_stock WHERE seller_id='SELLER-B' AND product_id='PD-001';` | 4 d 26938096 3/active | `SELLER-B \| PD-001  d  26938096  4  26937112  1  update` | SELLER-B·PD-001 3, **true**, 26938096 |
+
+`check`의 줄은 `seller_stock  seller_id, product_id  3  0  1  0 / 0 / 3  예`입니다. `seller_id`만으로는 SELLER-A가 두 행이라 키가 되지 않고, 두 컬럼을 함께 써야 키당 한 행이 됩니다.
 
 - 공통 `MODELS`와 `refresh()`의 LSN·offset 규칙은 원천 DB 하나, 토픽마다 파티션 하나라는 전제 위에 있습니다. 내 도메인에서 이 전제가 바뀌면 최신 판단 기준부터 다시 정합니다.
 - dbt(`sources.yml`과 Gold 모델) 연결은 5회차에 합니다. `--silver-only`는 dbt를 건너뛰므로 오늘 단계에서 공통 Gold 테스트에 영향을 주지 않습니다.
@@ -256,7 +324,7 @@ Explorer의 **SQL** 탭에서 **4회차** 버튼을 누르면 아래 8개가 수
 
 ## 수업 후 복습
 
-각자의 Docker 환경에서 오늘 본 Silver 갱신을 직접 확인합니다. 환경 요건은 [저장소 README](../../README.md#개인-환경에서-실행하기)를 봅니다.
+각자의 Docker 환경에서 오늘 본 Silver 갱신을 직접 확인합니다. 환경 요건은 [저장소 README](../../README.md#개인-환경에서-실행하기)를 봅니다. 아래 명령은 모두 **저장소 폴더 맨 위에서** 칩니다.
 
 ```bash
 git pull --ff-only
@@ -269,7 +337,7 @@ cp .env.example .env              # 처음 한 번만
 2. 지금 Silver가 Bronze를 따라와 있는지 봅니다.
 
    ```bash
-   ./labs/session04/lab.sh check                 # 테이블마다 Silver 행 수, 키당 두 행 이상인 키, 다음 MERGE의 insert·update 수
+   ./labs/session04/lab.sh check                 # 테이블마다 Silver 행 수, 키당 두 행 이상, 다음 MERGE의 insert·update 수
    ./labs/session04/lab.sh plan refunds          # 다음 MERGE가 환불 키마다 할 일. MERGE는 하지 않습니다
    ```
 
@@ -285,13 +353,137 @@ cp .env.example .env              # 처음 한 번만
    ./labs/session04/demo.sh                      # 키를 직접 정하려면 ./labs/session04/demo.sh s04-my-run-1
    ```
 
-   출력의 2/5에서 MERGE 전(Bronze 세 버전, Silver 행 없음), 3/5에서 첫 MERGE 뒤(`silver_has_latest: true`), 5/5에서 두 번째 MERGE 뒤의 `check`(모두 `unchanged`)와 `snapshots`(맨 위가 `overwrite`, `deleted_records` = `added_records`)를 봅니다. 예측 3의 답입니다.
+   단계마다 `볼 곳:` 줄이 먼저 나옵니다. 2/5에서 MERGE 전(Bronze 세 버전, Silver 행 없음), 3/5에서 첫 MERGE 뒤(`Silver가 순위 1 버전을 가짐: 예`), 5/5에서 두 번째 MERGE 뒤의 `check`(insert / update가 0 / 0)와 `snapshots`(맨 위가 `overwrite`, `added_records` = `deleted_records`)를 봅니다. 예측 3의 답입니다. 출력 전체는 아래 [demo.sh](#demosh) 예시에 있습니다.
 5. Explorer에서 `4회차 · …` 예제를 차례로 실행하고, 워크시트 [D]의 관찰 포인트와 대조합니다. 4번 가상 입력 예제로 예측 2를 확인합니다.
-6. 내 도메인 테이블 하나를 위 "내 도메인 Silver 만들기" 순서로 Silver까지 연결합니다. 복습 과제의 형식과 기한은 Discord 공지를 따릅니다.
+6. 내 도메인 테이블 하나를 위 [6단계 한눈에](#6단계-한눈에) 순서로 Silver까지 연결합니다. 복습 과제의 형식과 기한은 Discord 공지를 따릅니다.
 
-`lab.sh`는 조회만 합니다. Bronze·Silver를 SELECT로만 읽고, `plan`도 MERGE를 하지 않고 계산만 합니다. 데이터를 바꾸는 것은 `demo.sh`뿐이며, 새 `s04-` 키의 주문·결제를 넣고 그 키의 환불을 넣고 두 번 고친 뒤, 공통 Silver 갱신(`pipeline.py --silver-only`)을 두 번 실행합니다. 이 갱신은 Bronze 전체를 읽으므로 그때까지 들어온 다른 키의 변경도 Silver에 함께 반영됩니다. 다른 키의 원천 행은 바꾸지 않고, dbt(Gold)는 실행하지 않습니다.
+`./labs/session04/lab.sh`는 조회만 합니다. Bronze·Silver를 SELECT로만 읽고, `plan`도 MERGE를 하지 않고 계산만 합니다. 데이터를 바꾸는 것은 `demo.sh`뿐이며, 새 `s04-` 키의 주문·결제를 넣고 그 키의 환불을 넣고 두 번 고친 뒤, 공통 Silver 갱신(`pipeline.py --silver-only`)을 두 번 실행합니다. 이 갱신은 Bronze 전체를 읽으므로 그때까지 들어온 다른 키의 변경도 Silver에 함께 반영됩니다. 다른 키의 원천 행은 바꾸지 않고, dbt(Gold)는 실행하지 않습니다.
 
 끝나면 `./scripts/stop.sh`로 데이터를 유지한 채 중지합니다.
+
+## ./labs/session04/lab.sh 명령별 출력 예시
+
+모두 저장소 폴더 맨 위에서 칩니다. 아래는 격리 환경에서 실제로 나온 출력입니다. `check`·`snapshots`·`versions`는 1회차 `demo.sh`와 4회차 `demo.sh`를 한 번씩 돌린 뒤, `plan`과 `demo.sh`는 4회차 `demo.sh`를 몇 번 더 돌린 뒤입니다. LSN·offset·시각·행 수는 환경마다, 그동안 실행한 횟수마다 다릅니다. `committed_at`은 UTC입니다. 뒤에 `--json`을 붙이면 같은 내용을 모든 필드가 든 JSON으로 봅니다.
+
+### check
+
+```text
+$ ./labs/session04/lab.sh check
+Silver 점검 (SELECT만 했어요. MERGE는 하지 않았어요)
+테이블    업무 키     Silver 행  키당 2행↑  삭제 표시  다음 MERGE insert / update / unchanged  Bronze 따라옴
+orders    order_id    5          0          0          0 / 0 / 5                               예
+payments  payment_id  5          0          0          0 / 0 / 5                               예
+refunds   refund_id   4          0          1          0 / 0 / 4                               예
+볼 곳: 키당 2행↑는 0이어야 해요. MERGE 직후라면 insert·update가 0이고 Bronze 따라옴이 예예요.
+```
+
+- **볼 줄:** 내 테이블 줄의 `키당 2행↑`(0이어야 함)와 `다음 MERGE insert / update`(MERGE 직후면 0 / 0).
+- `삭제 표시` 1은 `s01-demo-d-r1`의 철회입니다. 행은 남고 `is_deleted=true`입니다.
+- insert·update가 0보다 크면 Bronze에 아직 MERGE하지 않은 변경이 있다는 뜻입니다. `Bronze 따라옴`이 `아니요`가 됩니다.
+
+### plan <테이블>
+
+```text
+$ ./labs/session04/lab.sh plan refunds          # demo.sh 2/5, MERGE 전
+lake.silver.refunds 다음 MERGE 미리보기 (SELECT로 계산만, MERGE는 하지 않았어요)
+업무 키 refund_id · Bronze 키 7개 → insert 1 · update 0 · unchanged 6
+바뀔 키 1개:
+키               op  source_lsn  kafka_offset  Silver lsn  Silver offset  할 일
+s04-readme-2-r1  u   26943160    18            -           -              insert
+볼 곳: 새 변경을 넣은 키가 insert(Silver에 없음) 또는 update(Silver보다 새 버전)로 나와야 해요.
+```
+
+- **볼 줄:** `바뀔 키` 표에서 방금 바꾼 키. Silver에 없으면 `insert`(Silver 칸이 `-`), Silver보다 새 버전이면 `update`입니다.
+- `source_lsn`·`kafka_offset`은 그 키의 최신 버전(순위 1), `Silver lsn`·`Silver offset`은 지금 Silver 행의 값입니다.
+- 테이블 이름은 `refunds`, `silver.refunds`, `lake.silver.refunds` 모두 같습니다. `MODELS`에 없는 이름이면 `MODELS` 목록과 함께 오류가 납니다.
+- MERGE 직후라면 `바뀔 키가 없어요. 지금 MERGE해도 Silver 값은 그대로예요.`가 나옵니다.
+
+### snapshots <테이블>
+
+```text
+$ ./labs/session04/lab.sh snapshots refunds --limit 3      # demo.sh 5/5, MERGE 두 번 뒤
+lake.silver.refunds snapshot (위가 최신)
+committed_at         operation  added_records  deleted_records  total_records  added_files  deleted_files
+2026-12-18 13:32:48  overwrite  4              4                4              1            1
+2026-12-18 13:32:46  overwrite  4              3                4              1            1
+2026-12-18 13:32:28  append     3              -                3              1            -
+볼 곳: 새 변경 없이 돌린 MERGE는 overwrite이고 added_records = deleted_records, total_records 그대로예요.
+```
+
+- **볼 줄:** 맨 위(두 번째 MERGE). `added_records` = `deleted_records` = 4, `total_records` 4 그대로입니다. 파일은 다시 썼지만 행은 그대로입니다.
+- 두 번째 줄(첫 MERGE)은 3행이 든 파일을 지우고 새 키를 더한 4행 파일을 썼습니다. 맨 아래 `append`는 Silver가 비어 있던 첫 MERGE입니다.
+
+### <키> versions
+
+```text
+$ ./labs/session04/lab.sh s01-demo-d versions             # [refunds] 부분
+[refunds] s01-demo-d-r1
+Bronze 버전 (offset 순):
+kafka_offset  op  source_lsn  순위  amount  status
+3             c   26680832    3     20000   success
+4             u   26681168    2     30000   success
+5             d   26682304    1     30000   success
+Silver 행:
+is_deleted  source_lsn  kafka_offset  amount  status
+true        26682304    5             30000   success
+Silver가 순위 1 버전을 가짐: 예
+```
+
+- **볼 줄:** `순위` 1인 Bronze 줄과 `Silver 행`의 `source_lsn`·`kafka_offset`이 같은지, 마지막 줄이 `예`인지.
+- 키 하나에 `[orders]`·`[payments]`·`[refunds]` 세 묶음이 나옵니다. 금액·상태 같은 업무 값만 보이고, 원문 전체는 `--json`에 있습니다.
+- MERGE 전이면 `Silver 행:` 아래가 `(없음. 아직 MERGE 전이에요)`이고 마지막 줄이 `아니요`입니다.
+
+### demo.sh
+
+```text
+$ ./labs/session04/demo.sh s04-readme-2
+새 키: s04-readme-2
+1/5 주문·결제를 넣고, 환불을 20,000 → 30,000 → 25,000원으로 바꿔요. Bronze에 세 버전이 보일 때까지 기다려요.
+…
+lake.bronze.refunds에 s04-readme-2-r1 이벤트 3개 보여요 (0.05초 기다림)
+
+2/5 MERGE 전이에요. 볼 곳: [refunds] Bronze 버전 세 줄(순위 1이 25000), Silver 행 (없음), plan의 이 키 insert.
+…
+[refunds] s04-readme-2-r1
+Bronze 버전 (offset 순):
+kafka_offset  op  source_lsn  순위  amount  status
+16            c   26942664    3     20000   success
+17            u   26942944    2     30000   success
+18            u   26943160    1     25000   success
+Silver 행:
+  (없음. 아직 MERGE 전이에요)
+Silver가 순위 1 버전을 가짐: 아니요
+…
+s04-readme-2-r1  u   26943160    18            -           -              insert
+
+3/5 Silver MERGE 1회차예요. 볼 곳: [refunds] Silver 행 한 줄 25000, 'Silver가 순위 1 버전을 가짐: 예'.
+Silver refreshed; dbt skipped (--silver-only).
+…
+Silver 행:
+is_deleted  source_lsn  kafka_offset  amount  status
+false       26943160    18            25000   success
+Silver가 순위 1 버전을 가짐: 예
+
+4/5 같은 Bronze로 Silver MERGE를 한 번 더 돌려요.
+Silver refreshed; dbt skipped (--silver-only).
+
+5/5 볼 곳: check의 refunds 줄이 키당 2행↑ 0, insert / update 0 / 0, snapshots 맨 위가 overwrite이고 added = deleted.
+…
+refunds       refund_id              7          0          1          0 / 0 / 7                               예
+…
+2026-12-18 13:37:06  overwrite  7              7                7              1            1
+```
+
+`…`은 줄인 부분입니다. 단계마다 `볼 곳:`에 적힌 줄만 찾으면 됩니다. 전체는 약 100줄이고 15초 안팎 걸립니다.
+
+### 이럴 때는
+
+| 화면 | 뜻과 할 일 |
+|---|---|
+| `scripts/lab.sh는 Docker Compose 래퍼입니다. 'check'은 compose 명령이 아닙니다.` | `scripts/` 안에서 `./lab.sh check`를 쳤습니다. 저장소 폴더 맨 위로 나와 `./labs/session04/lab.sh check`를 칩니다. |
+| `silver_trace.py: error: nosuch is not in MODELS of scripts/pipeline.py: orders, payments, refunds` | `plan`·`snapshots`의 테이블 이름이 `MODELS`에 없습니다. 목록의 이름 중 하나로 칩니다. |
+| `lake.silver.<테이블>가 아직 없어요. 첫 MERGE가 테이블을 만들고 모든 키를 insert해요.` | 정상입니다. `MODELS`에 넣고 아직 MERGE 전입니다. |
+| `lake.bronze.<테이블>가 없어요. 원천 테이블·토픽·Flink Bronze 연결부터 해요.` | 그 테이블의 Bronze가 없습니다. [개인 도메인 연결 예시](../../examples/personal-domain/README.md) 적용 순서 1\~3, 6번을 먼저 합니다. 이 상태로 `pipeline.py`를 돌리면 `JDBC catalog is initialized without view support`가 든 긴 오류로 실패합니다. |
 
 ## 다음 회차 예고
 

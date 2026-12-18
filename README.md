@@ -151,7 +151,7 @@ cp .env.example .env              # 처음 한 번만
 
 RAM 8 GB 노트북처럼 Docker에 4 GB 안팎만 줄 수 있으면 라이트 구성으로 1\~3회차를 복습합니다. 컴포넌트와 실습 명령·결과는 기본 구성과 같습니다. `compose.light.yaml`이 Kafka·Connect 힙과 Flink·Spark·SILO 메모리를 줄이고 컨테이너마다 메모리 상한을 둡니다.
 
-`.env`에 아래 한 줄을 넣으면(`.env.example`에 주석으로 들어 있습니다) `bootstrap.sh`·`stop.sh`·`lab.sh`가 모두 라이트 구성을 씁니다. 켜거나 끌 때는 먼저 `./scripts/stop.sh`로 멈춥니다. 끌 때는 이 줄을 지우고 다시 `bootstrap.sh`를 실행합니다.
+`.env`에 아래 한 줄을 넣으면(`.env.example`에 주석으로 들어 있습니다) `bootstrap.sh`·`stop.sh`·`scripts/lab.sh`가 모두 라이트 구성을 씁니다. 켜거나 끌 때는 먼저 `./scripts/stop.sh`로 멈춥니다. 끌 때는 이 줄을 지우고 다시 `bootstrap.sh`를 실행합니다.
 
 ```bash
 ./scripts/stop.sh                    # 이미 띄운 환경이 있을 때만
@@ -163,11 +163,11 @@ echo 'COMPOSE_FILE=compose.yaml:compose.light.yaml' >> .env
 
 | 범위 | 띄울 서비스 | 되는 명령 | 예상 메모리 |
 |---|---|---|---|
-| 전체 | 모든 서비스 | `bootstrap.sh`, 1회차 `demo.sh`와 `lab.sh` 전부, 3회차 Flink → Iceberg Bronze 적재, `verify.sh` | 약 3.2 GB(기본 구성 약 4.6 GB) |
-| CDC 구간 | `source-db` `kafka` `connect` `runner` | 2회차 `lab.sh source-config`·`connector`, `lab.sh <사례> source-rows`·`kafka`·`parse` | 약 1.0 GB |
-| 조회 구간 | `source-db` `catalog-db` `minio` `spark` `runner` | 2회차 `lab.sh <사례> bronze`, 1회차 `lab.sh <사례> bronze`·`layers`·`check`·`refresh`, Explorer | 약 1.3 GB(Explorer는 약 0.1 GB 더) |
+| 전체 | 모든 서비스 | `bootstrap.sh`, 1회차 `demo.sh`와 `./labs/session01/lab.sh` 전부, 3회차 Flink → Iceberg Bronze 적재, `verify.sh` | 약 3.2 GB(기본 구성 약 4.6 GB) |
+| CDC 구간 | `source-db` `kafka` `connect` `runner` | 2회차 `./labs/session02/lab.sh source-config`·`connector`, `./labs/session02/lab.sh <사례> source-rows`·`kafka`·`parse` | 약 1.0 GB |
+| 조회 구간 | `source-db` `catalog-db` `minio` `spark` `runner` | 2회차 `./labs/session02/lab.sh <사례> bronze`, 1회차 `./labs/session01/lab.sh <사례> bronze`·`layers`·`check`·`refresh`, Explorer | 약 1.3 GB(Explorer는 약 0.1 GB 더) |
 
-- 2회차 `lab.sh fixtures`는 컨테이너 없이 내 컴퓨터의 Python으로 실행합니다.
+- 2회차 `./labs/session02/lab.sh fixtures`는 컨테이너 없이 내 컴퓨터의 Python으로 실행합니다.
 - 원천을 바꾸는 1회차 `payment`·`refund`·`correction`·`delete`와 `wait`·`collect-check`는 Bronze까지 이어져야 하므로 전체 구성에서 실행합니다.
 
 ```bash

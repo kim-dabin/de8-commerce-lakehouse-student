@@ -4,7 +4,7 @@
 
 이 예시는 `products`와 `price_offers`를 원천부터 dbt까지 연결할 때 고칠 곳을 보여 줍니다. 공통 주문·결제·환불 수집은 유지합니다. 현재 파일들은 적용용 조각이며 공통 파일에 자동 반영되지 않습니다. 코드 주석의 삽입 위치와 [체크리스트](CHECKLIST.md)를 함께 읽습니다.
 
-이 예시는 아직 컨테이너에서 실행해 확인하지 않았습니다. 아래 건수와 가격은 검증할 기대값입니다. 로컬 정적 테스트와 SQLite 계산 검증은 PostgreSQL CDC·Flink·Spark·dbt 실행을 대체하지 않습니다.
+원천부터 Silver까지(적용 순서 1\~4, 6\~8)는 격리 환경에서 실행해, 아래 표의 Bronze `price_offers` 누적 행(3·4·5·6)과 Silver 행(3행, 삭제 단계에서 OF-002만 삭제 표시)이 같게 나오는 것을 확인했습니다. 단계별 실제 값은 [4회차 README의 시나리오](../../labs/session04/README.md#시나리오-실제-값--price_offers-키-하나)에 있습니다. dbt(5번)와 fct·마트 값은 아직 실행해 확인하지 않은 기대값입니다. 로컬 정적 테스트와 SQLite 계산 검증은 PostgreSQL CDC·Flink·Spark·dbt 실행을 대체하지 않습니다.
 
 ## 적용 순서
 
@@ -17,7 +17,7 @@
 1. `01-source-tables.sql`을 읽고 개인 복사본의 `sql/01-source.sql`에 DDL·replica identity·publication 확장을 반영합니다. 이미 초기화된 DB에는 init SQL 변경이 다시 실행되지 않으므로 위 명령으로 적용합니다. 빈 두 테이블이 publication `cdc_lab`에 포함되는지 확인합니다. 기존 publication을 다시 만들지 않습니다.
 2. `02-connector-topics.txt`의 지정 항목을 `scripts/configure.py`와 `scripts/bootstrap.sh`에 반영합니다. 파일 전체를 셸로 실행하지 않습니다. 마지막 토픽 생성 루프만 실행해 두 토픽을 단일 파티션으로 준비합니다. 아직 시작 데이터를 넣지 않습니다.
 3. `03-flink-bronze.sql`의 DDL 두 개를 `kafka_events` 앞에 넣고, 기존 `topic-pattern`을 교체하고, INSERT 두 개를 기존 statement set 안에 넣습니다. 독립 실행 SQL 파일이 아닙니다. 공통 Bronze와 같은 열과 속성을 사용합니다.
-4. `04-silver-models.py`의 두 항목을 `scripts/pipeline.py`의 `MODELS` 딕셔너리 안에 넣습니다. 파일 자체를 실행하지 않습니다. 기존 `refresh()`가 DDL·형 변환·MERGE를 생성합니다. `price`는 BIGINT, 업무 키는 `offer_id`입니다. 삭제 행은 Silver에 남고 `is_deleted=true`가 됩니다. 단일 원천·토픽별 단일 파티션과 LSN 우선, offset 보조 순서를 유지합니다.
+4. `04-silver-models.py`의 두 항목을 `scripts/pipeline.py`의 `MODELS` 딕셔너리 안에 넣습니다. 파일 자체를 실행하지 않습니다. 기존 `refresh()`가 DDL·형 변환·MERGE를 생성합니다. `price`는 BIGINT, 업무 키는 `offer_id`입니다. 내 테이블의 키가 여러 컬럼이면 `(("seller_id", "product_id"), {...})`처럼 튜플로 적습니다. 삭제 행은 Silver에 남고 `is_deleted=true`가 됩니다. 단일 원천·토픽별 단일 파티션과 LSN 우선, offset 보조 순서를 유지합니다.
 5. `05-dbt/sources-additions.yml`의 `tables` 두 항목만 기존 `dbt/models/sources.yml`의 `silver.tables` 목록에 합칩니다. 같은 이름의 `silver` 소스를 중복 선언하지 않습니다. `05-dbt/models/silver/`·`gold/` 파일을 대응하는 `dbt/models/` 디렉터리로, `05-dbt/tests/` 파일을 `dbt/tests/`로 복사합니다. 예시에는 프로젝트 설정 파일이 없으며 기존 프로젝트의 Iceberg table·스키마 설정을 사용합니다.
 6. 아래 계획된 작업 그래프 변경 절차로 수집을 재개합니다. `bootstrap.sh`는 RUNNING 작업이 있으면 재제출하지 않으며, 단순 `ingest-restart.sh`는 이전 savepoint 복원을 시도합니다. sink 두 개를 추가하므로 이 예시는 savepoint로 정지한 뒤 저장된 그룹 offset에서 새 그래프를 시작합니다. 실행 환경에서 offset 연속성과 기존 토픽의 중복 여부도 확인합니다.
 

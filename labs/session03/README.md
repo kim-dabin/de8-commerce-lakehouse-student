@@ -167,7 +167,7 @@ Bronze 한 행에는 이미 구간별 시각이 들어 있습니다. 새 장비 
 | 원천 → Bronze에 보임 | `committed_at − source.ts_ms` | 위 구간의 합 |
 
 - 모든 컨테이너가 같은 호스트 시계를 쓰므로 이 환경에서는 차이를 바로 비교할 수 있습니다. 서버가 여러 대인 실무 환경에서는 시계 차이도 함께 봐야 합니다.
-- Explorer 예제와 `lab.sh <키> latency`가 같은 계산을 합니다. `demo.sh`는 여기에 더해 "Flink가 행을 쓴 뒤에도 비어 있던 조회"가 몇 번이었는지 셉니다.
+- Explorer 예제와 `./labs/session03/lab.sh <키> latency`가 같은 계산을 합니다. `demo.sh`는 여기에 더해 "Flink가 행을 쓴 뒤에도 비어 있던 조회"가 몇 번이었는지 셉니다.
 - snapshot이 만료되면(7회차 유지보수) 그 snapshot의 `committed_at`도 사라져 빈 값이 됩니다.
 
 ### 한 번 잰 값과 지연 목표
@@ -186,7 +186,7 @@ Bronze 한 행에는 이미 구간별 시각이 들어 있습니다. 새 장비 
 
 ### Flink 상태부터 — 워크시트 [C]
 
-강사가 `lab.sh job`과 `lab.sh checkpoints`로 `cdc-bronze` job 상태, checkpoint 설정(10초, `EXACTLY_ONCE`), 최근 checkpoint의 ID·시작·완료 시각을 보여 줍니다. Flink 화면(`http://localhost:28081`)의 **Checkpoints** 탭에도 같은 값이 있습니다.
+강사가 `./labs/session03/lab.sh job`과 `./labs/session03/lab.sh checkpoints`로 `cdc-bronze` job 상태, checkpoint 설정(10초, `EXACTLY_ONCE`), 최근 checkpoint의 ID·시작·완료 시각을 보여 줍니다. Flink 화면(`http://localhost:28081`)의 **Checkpoints** 탭에도 같은 값이 있습니다.
 
 - RUNNING과 COMPLETED는 job이 돌고 복구 지점이 만들어지고 있다는 뜻입니다. 특정 변경이 Bronze에 보인다는 증거는 아닙니다.
 
@@ -232,7 +232,7 @@ checkpoint ID가 앞 commit보다 작아졌다면 job이 savepoint 없이 새로
 
 | 관찰 | 먼저 확인할 것 |
 |---|---|
-| Kafka에는 있는데 Bronze에 없음 | `lab.sh job`으로 job이 RUNNING인지, `lab.sh checkpoints`로 그 뒤 checkpoint가 COMPLETED인지, `lab.sh commits`로 그 뒤 commit이 있었는지. 새 토픽이면 `topic-pattern`에 들어 있는지 |
+| Kafka에는 있는데 Bronze에 없음 | `./labs/session03/lab.sh job`으로 job이 RUNNING인지, `./labs/session03/lab.sh checkpoints`로 그 뒤 checkpoint가 COMPLETED인지, `./labs/session03/lab.sh commits`로 그 뒤 commit이 있었는지. 새 토픽이면 `topic-pattern`에 들어 있는지 |
 | checkpoint는 계속 COMPLETED인데 snapshot이 늘지 않음 | 그동안 새 메시지가 없었는지. 데이터 없는 checkpoint는 commit하지 않습니다. |
 | checkpoint가 FAILED로 이어짐 | TaskManager 로그(`./scripts/lab.sh logs --tail 100 taskmanager`)에서 SILO·Catalog 연결 오류를 봅니다. 그동안 쓴 행은 보이지 않습니다. |
 | SILO에 파일은 있는데 SELECT에 없음 | 그 파일이 어느 snapshot에도 들어 있지 않은지(`<테이블>.files`에 없는지). commit 전이거나 실패한 쓰기의 파일입니다. |
@@ -304,13 +304,13 @@ cp .env.example .env              # 처음 한 번만
    ./labs/session03/demo.sh                    # 키를 직접 정하려면 ./labs/session03/demo.sh s03-my-run-1
    ```
 
-   출력의 `empty_polls_after_ingested_at`으로 예측 1을, 이어서 `lab.sh commits refunds`의 맨 위 snapshot으로 예측 2를 확인합니다.
+   출력의 `empty_polls_after_ingested_at`으로 예측 1을, 이어서 `./labs/session03/lab.sh commits refunds`의 맨 위 snapshot으로 예측 2를 확인합니다.
 
 5. `demo.sh`를 서너 번 더 실행하고, Explorer `3회차 · 새 사례 구간별 지연 · demo.sh가 만든 s03- 키`에서 `source_to_commit_ms`가 얼마나 흩어지는지 봅니다. 예측 3의 답을 이 분포로 설명합니다.
 6. Explorer에서 `3회차 · …` 예제를 차례로 실행하고, 워크시트 [D]의 관찰 포인트와 대조합니다.
 7. 내 도메인 설계서를 정리합니다. 복습 과제와 설계 공유의 형식·기한은 Discord 공지를 따릅니다.
 
-`lab.sh`는 조회만 합니다. Flink는 REST로 읽기만 하고(job 제출·취소·savepoint 없음), Bronze는 SELECT만 합니다. 데이터를 넣는 것은 `demo.sh`뿐이며, 새 `s03-` 키의 주문·결제·환불 한 건씩만 넣고 다른 행은 바꾸지 않습니다. 주문 시각은 실행 시각이라 1회차 사례와 같은 날짜의 Gold 집계에 섞이지 않습니다.
+`./labs/session03/lab.sh`는 조회만 합니다. Flink는 REST로 읽기만 하고(job 제출·취소·savepoint 없음), Bronze는 SELECT만 합니다. 데이터를 넣는 것은 `demo.sh`뿐이며, 새 `s03-` 키의 주문·결제·환불 한 건씩만 넣고 다른 행은 바꾸지 않습니다. 주문 시각은 실행 시각이라 1회차 사례와 같은 날짜의 Gold 집계에 섞이지 않습니다.
 
 끝나면 `./scripts/stop.sh`로 데이터를 유지한 채 중지합니다.
 
