@@ -19,14 +19,14 @@ SESSION03_LABS = {
 }
 
 SESSION04_LABS = {
-    "4회차 · Bronze 이력과 Silver 현재 상태 · 테이블별 행 수와 키 수": "12장 · 실습 1",
-    "4회차 · 철회 사례 한 키 · Bronze 버전 셋과 Silver 한 행": "13장 · 실습 2",
-    "4회차 · 키별 최신 버전 고르기 · LSN 다음 offset": "13장 · 실습 3",
-    "4회차 · 재전달 가상 입력 · offset 순서와 LSN 순서": "14장 · 실습 4",
-    "4회차 · MERGE 미리보기 · 키별 insert·update·unchanged": "15장 · 실습 5",
-    "4회차 · Silver 점검 · 키당 한 행과 다음 MERGE가 바꿀 키": "15장 · 실습 6",
-    "4회차 · Silver MERGE commit 이력 · 다시 돌려도 행은 그대로": "16장 · 실습 7",
-    "4회차 · demo.sh 사례 · s04- 키의 버전과 Silver 행": "17장 · 실습 8",
+    "4회차 · Bronze 이력과 Silver 현재 상태 · 테이블별 행 수와 키 수": "14장 · 실습 1",
+    "4회차 · 철회 사례 한 키 · Bronze 버전 셋과 Silver 한 행": "15장 · 실습 2",
+    "4회차 · 키별 최신 버전 고르기 · LSN 다음 offset": "15장 · 실습 3",
+    "4회차 · 재전달 가상 입력 · offset 순서와 LSN 순서": "16장 · 실습 4",
+    "4회차 · MERGE 미리보기 · 키별 insert·update·unchanged": "17장 · 실습 5",
+    "4회차 · Silver 점검 · 키당 한 행과 다음 MERGE가 바꿀 키": "17장 · 실습 6",
+    "4회차 · Silver MERGE commit 이력 · 다시 돌려도 행은 그대로": "18장 · 실습 7",
+    "4회차 · demo.sh 사례 · s04- 키의 버전과 Silver 행": "19장 · 실습 8",
 }
 
 
