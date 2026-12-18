@@ -73,6 +73,35 @@ class ExampleConsistencyTests(unittest.TestCase):
         self.assertIn('products, price_offers;', source_sql)
         self.assertEqual(models['price_offers'][1]['price'], 'BIGINT')
 
+    def test_composite_key_example_is_connected_across_its_fragments(self):
+        folder = EXAMPLE / 'composite-key'
+        models = ast.literal_eval(ast.parse((folder / '04-silver-models.py').read_text()).body[0].value)
+        self.assertEqual(models['seller_stock'][0], ('seller_id', 'product_id'))
+        self.assertTrue(set(models['seller_stock'][0]) <= set(models['seller_stock'][1]))
+        self.assertNotIn('seller_stock', (ROOT / 'scripts/pipeline.py').read_text())
+        source_sql = (folder / '01-source-table.sql').read_text()
+        self.assertIn('PRIMARY KEY (seller_id, product_id)', source_sql)
+        self.assertIn('ALTER TABLE seller_stock REPLICA IDENTITY FULL;', source_sql)
+        self.assertIn('ALTER PUBLICATION cdc_lab ADD TABLE seller_stock;', source_sql)
+        connector = (folder / '02-connector-topics.txt').read_text()
+        self.assertIn('public.products,public.price_offers,public.seller_stock"', connector)
+        self.assertIn('for table in orders payments refunds products price_offers seller_stock; do', connector)
+        flink = (folder / '03-flink-bronze.sql').read_text()
+        common = bronze_definitions((ROOT / 'flink/ingest.sql.template').read_text())
+        self.assertEqual(bronze_definitions(flink), {'seller_stock': common['orders']})
+        self.assertIn("topic = 'cdc.public.seller_stock'", flink)
+        self.assertRegex(flink, r'topic-pattern.*\|price_offers\|seller_stock\)')
+        for name in ('05-create.sql', '06-update.sql', '07-delete.sql'):
+            with self.subTest(name=name):
+                sql = re.sub(r'--[^\n]*', '', (folder / name).read_text())
+                changes = [s.strip() for s in sql.split(';') if s.strip() and not s.strip().startswith('SELECT')]
+                self.assertEqual(len(changes), 1)
+                self.assertRegex(changes[0], r'^(INSERT INTO|UPDATE|DELETE FROM) seller_stock\b')
+        readme = (folder / 'README.md').read_text()
+        for name in ('01-source-table.sql', '02-connector-topics.txt', '03-flink-bronze.sql', '04-silver-models.py',
+                     '05-create.sql', '06-update.sql', '07-delete.sql'):
+            self.assertIn(f']({name})', readme)
+
     def test_example_dbt_metadata_has_no_ownership(self):
         for path in sorted((EXAMPLE / '05-dbt').rglob('*.yml')):
             with self.subTest(path=path):

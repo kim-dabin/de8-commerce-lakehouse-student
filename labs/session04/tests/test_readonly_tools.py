@@ -174,7 +174,7 @@ class LabTests(unittest.TestCase):
             with self.subTest(args=args):
                 run = subprocess.run([str(ROOT / 'scripts/lab.sh'), *args], capture_output=True, text=True)
                 self.assertEqual(run.returncode, 2)
-                self.assertIn('Docker Compose 래퍼', run.stderr)
+                self.assertIn(f'Docker Compose 래퍼라서 {args[0]} 같은 회차 실습 명령을 받지 않습니다.', run.stderr)
                 self.assertIn('./labs/session04/lab.sh check', run.stderr)
 
     def test_lab_sh_rejects_unknown_input_before_docker(self):
