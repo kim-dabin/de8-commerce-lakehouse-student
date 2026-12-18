@@ -198,7 +198,7 @@ Explorer의 **SQL** 탭에서 **4회차** 버튼을 누르면 아래 8개가 수
 
 ## 내 도메인 Silver 만들기
 
-오늘부터 내 도메인 테이블로 같은 일을 합니다. 공통 `refresh()`는 `MODELS`에 항목을 추가하면 새 테이블에도 같은 DDL·최신 버전 선택·MERGE를 만들어 줍니다. 예시는 [`examples/personal-domain/`](../../examples/personal-domain/README.md)의 상품 `products`·가격 `price_offers`이고, 복합 키 예시로 판매자별 재고 `seller_stock`(키: `seller_id`, `product_id`)을 함께 씁니다.
+오늘부터 내 도메인 테이블로 같은 일을 합니다. 공통 `refresh()`는 `MODELS`에 항목을 추가하면 새 테이블에도 같은 DDL·최신 버전 선택·MERGE를 만들어 줍니다. 예시는 [`examples/personal-domain/`](../../examples/personal-domain/README.md)의 상품 `products`·가격 `price_offers`이고, 복합 키 예시로 판매자별 재고 `seller_stock`(키: `seller_id`, `product_id`, 파일은 [`composite-key/`](../../examples/personal-domain/composite-key/README.md))을 함께 씁니다.
 
 **전제:** 내 테이블의 Bronze(`lake.bronze.<테이블>`)에 c·u·d가 들어와 있어야 합니다. Silver는 Bronze만 읽습니다. 아직이면 [개인 도메인 연결 예시](../../examples/personal-domain/README.md)의 적용 순서 1\~3, 6번(원천 DDL·Debezium 포함 테이블·토픽·Flink Bronze)을 먼저 합니다. `MODELS`에 넣은 테이블의 Bronze가 없으면 `refresh()`가 그 테이블에서 실패하고, 마지막에 `refresh()`를 돌리는 `bootstrap.sh`도 함께 실패합니다. 공통 파일은 개인 브랜치나 복사본에서 고칩니다.
 
@@ -308,7 +308,7 @@ Explorer의 **SQL** 탭에서 **4회차** 버튼을 누르면 아래 8개가 수
 
 ### 시나리오 실제 값 — seller_stock (복합 키)
 
-원천 DDL은 `PRIMARY KEY (seller_id, product_id)`이고 `REPLICA IDENTITY FULL`, publication `cdc_lab`에 추가했습니다. 토픽·Flink Bronze는 `price_offers`와 같은 방식으로 연결했습니다.
+원천 DDL(`PRIMARY KEY (seller_id, product_id)`), 커넥터 포함 테이블·토픽, Flink Bronze SQL, `MODELS` 항목, 신규·수정·삭제 SQL과 적용 순서는 [`examples/personal-domain/composite-key/`](../../examples/personal-domain/composite-key/README.md)에 있습니다. 공통 `MODELS`에는 없으니 복사해서 씁니다. 아래 원천 SQL은 그 폴더의 `05-create.sql`·`06-update.sql`·`07-delete.sql`입니다.
 
 | 단계 | 원천 SQL | 새 Bronze 행 (kafka_offset, op, source_lsn, stock/status) | `plan seller_stock` | MERGE 뒤 Silver 행 (stock, is_deleted, source_lsn) |
 |---|---|---|---|---|
@@ -480,7 +480,7 @@ refunds       refund_id              7          0          1          0 / 0 / 7 
 
 | 화면 | 뜻과 할 일 |
 |---|---|
-| `scripts/lab.sh는 Docker Compose 래퍼입니다. 'check'은 compose 명령이 아닙니다.` | `scripts/` 안에서 `./lab.sh check`를 쳤습니다. 저장소 폴더 맨 위로 나와 `./labs/session04/lab.sh check`를 칩니다. |
+| `scripts/lab.sh는 Docker Compose 래퍼라서 check 같은 회차 실습 명령을 받지 않습니다.` | `scripts/` 안에서 `./lab.sh check`를 쳤습니다. 저장소 폴더 맨 위로 나와 `./labs/session04/lab.sh check`를 칩니다. |
 | `silver_trace.py: error: nosuch is not in MODELS of scripts/pipeline.py: orders, payments, refunds` | `plan`·`snapshots`의 테이블 이름이 `MODELS`에 없습니다. 목록의 이름 중 하나로 칩니다. |
 | `lake.silver.<테이블>가 아직 없어요. 첫 MERGE가 테이블을 만들고 모든 키를 insert해요.` | 정상입니다. `MODELS`에 넣고 아직 MERGE 전입니다. |
 | `lake.bronze.<테이블>가 없어요. 원천 테이블·토픽·Flink Bronze 연결부터 해요.` | 그 테이블의 Bronze가 없습니다. [개인 도메인 연결 예시](../../examples/personal-domain/README.md) 적용 순서 1\~3, 6번을 먼저 합니다. 이 상태로 `pipeline.py`를 돌리면 `JDBC catalog is initialized without view support`가 든 긴 오류로 실패합니다. |

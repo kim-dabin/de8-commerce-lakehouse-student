@@ -1,0 +1,8 @@
+# scripts/configure.py: replace the table.include.list entry; retain the tables already listed.
+"table.include.list": "public.orders,public.payments,public.refunds,public.products,public.price_offers,public.seller_stock",
+
+# scripts/bootstrap.sh: replace the loop header; retain the existing command body.
+for table in orders payments refunds products price_offers seller_stock; do
+
+# For the already running environment, create only the new topic now.
+./scripts/lab.sh exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic cdc.public.seller_stock --partitions 1 --replication-factor 1
