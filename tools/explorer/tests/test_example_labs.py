@@ -30,15 +30,15 @@ SESSION04_LABS = {
 }
 
 SESSION05_LABS = {
-    "5회차 · 층별 행 수 · Silver 현재 상태·Silver core·Gold": "14장 · 실습 1",
-    "5회차 · 층별 마지막 갱신 · Bronze·Silver·Gold commit 시각": "14장 · 실습 2",
-    "5회차 · 철회·정정 사례 추적 · Silver 현재 상태 → Silver core → Gold": "14장 · 실습 3",
-    "5회차 · Gold 다시 계산 · Silver 현재 상태로 대조": "15장 · 실습 4",
-    "5회차 · Gold 빌드 이력 · dbt 실행마다 새 snapshot": "15장 · 실습 5",
-    "5회차 · 조인 전에 묶기 · 먼저 조인하면 결제액이 부풂": "16장 · 실습 6",
-    "5회차 · 일별 마트 · 주문 마트 합계와 대조": "16장 · 실습 7",
-    "5회차 · 테스트 규칙을 SQL로 · 0행이면 통과": "17장 · 실습 8",
-    "5회차 · 새 사례 · demo.sh가 만든 s05- 키": "17장 · 실습 9",
+    "5회차 · 층별 행 수 · Silver 현재 상태·Silver core·Gold": "15장 · 실습 1",
+    "5회차 · 층별 마지막 갱신 · Bronze·Silver·Gold commit 시각": "15장 · 실습 2",
+    "5회차 · 철회·정정 사례 추적 · Silver 현재 상태 → Silver core → Gold": "16장 · 실습 3",
+    "5회차 · Gold 다시 계산 · Silver 현재 상태로 대조": "17장 · 실습 4",
+    "5회차 · Gold 빌드 이력 · dbt 실행마다 새 snapshot": "17장 · 실습 5",
+    "5회차 · 조인 전에 묶기 · 먼저 조인하면 결제액이 부풂": "18장 · 실습 6",
+    "5회차 · 일별 마트 · 주문 마트 합계와 대조": "19장 · 실습 7",
+    "5회차 · 테스트 규칙을 SQL로 · 0행이면 통과": "20장 · 실습 8",
+    "5회차 · 새 사례 · demo.sh가 만든 s05- 키": "21장 · 실습 9",
 }
 
 
@@ -107,7 +107,7 @@ class ExampleLabsTests(unittest.TestCase):
         self.assertEqual([int(labs[name].rsplit(" ", 1)[1]) for name in ordered], list(range(1, 9)))
 
     def test_session_five_labs_match_the_deck(self):
-        # 덱 05-session05-student.pdf(22장)의 14~17장. 실습 번호는 Explorer 목록 순서와 같아요.
+        # 5회차 덱(30장)의 15~21장. 실습 번호는 Explorer 목록 순서와 같아요.
         labs = example_labs()
         self.assertEqual({name: lab for name, lab in labs.items() if name.startswith("5회차")}, SESSION05_LABS)
         ordered = [name for name in example_names() if name.startswith("5회차")]
