@@ -2,7 +2,7 @@
 -- 강사가 실행하고 화면을 공유합니다. 결과는 Lakehouse Explorer(조회 전용 웹 화면)에서 SQL로 확인합니다.
 -- 예측 칸은 [B]의 세 곳뿐입니다. 결과를 보기 전에 채우고, 화면의 실제 결과와 대조합니다.
 -- 전체 파일을 실행하지 마세요. [D]만 Spark SQL이고, [A]·[B]·[C]·[E]는 주석입니다.
--- 조회에 쓰는 키는 1회차 시연 사례(s01-demo-c·u·d)와 오늘 demo.sh가 새로 만드는 s05- 키입니다.
+-- 조회에 쓰는 키는 1회차 시연 사례(s01-demo-c·u·d)와 오늘 ./labs/session05/demo.sh가 새로 만드는 s05- 키입니다.
 -- 이름 / 학생 ID:
 
 -- ============================================================
@@ -99,7 +99,7 @@ ORDER BY joined_rows DESC, g.order_id;
 SELECT order_id, paid, refunded, net_paid
 FROM lake.gold.mart_order_settlement
 WHERE net_paid != paid - refunded OR paid < 0 OR refunded < 0;
--- 같은 조회의 WHERE를 net_paid < 0으로 바꾸면 lab.sh rule이 더하는 규칙(rules/net_paid_not_negative.sql)과 같습니다.
+-- 같은 조회의 WHERE를 net_paid < 0으로 바꾸면 ./labs/session05/lab.sh rule이 더하는 규칙(rules/net_paid_not_negative.sql)과 같습니다.
 
 -- D-6. dbt 실행마다 Gold에 새 snapshot이 생기는지 봅니다.
 -- 관찰 포인트: table 모델은 실행할 때마다 테이블 전체를 다시 만듭니다. total_records가 그 시점의 주문 수입니다.

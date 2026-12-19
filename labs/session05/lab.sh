@@ -50,9 +50,9 @@ case "$first" in
     ./scripts/lab.sh exec -T runner dbt test "${dbt_args[@]}" || status=$?
     echo
     if [[ $status -eq 0 ]]; then
-      echo '테스트 통과: 마지막 Done 줄의 PASS=15면 테스트 15개 모두 0행이에요. 모델은 다시 만들지 않았어요.'
+      echo '테스트 통과: 마지막 Done 줄이 ERROR=0이면 모든 테스트가 0행이에요(공통 테스트는 15개, 내가 더한 테스트가 있으면 그만큼 더). 모델은 다시 만들지 않았어요.'
     else
-      echo '테스트 실패: 위에서 FAIL 또는 ERROR 줄의 테스트 이름과 숫자(어긴 행 수)를 봐요.'
+      echo '테스트 실패: 위에서 "FAIL n" 줄의 테스트 이름과 n(어긴 행 수)을 봐요. 테스트 줄이 ERROR면 SQL이 실행되지 못한 거예요.'
     fi
     exit $status ;;
   trace|wait)
