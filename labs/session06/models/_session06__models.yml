@@ -1,0 +1,17 @@
+version: 2
+models:
+  - name: daily_settlement_incremental
+    description: Session 6 lab only. The daily mart rebuilt as an incremental merge on order_date; dates older than the lookback window are not recomputed.
+    columns:
+      - name: order_date
+        description: Order date in Asia/Seoul (one row per day, the merge key).
+      - name: order_count
+        description: Number of orders on that date when the row was last recomputed.
+      - name: paid
+        description: Sum of paid over the day's orders when the row was last recomputed.
+      - name: refunded
+        description: Sum of refunded over the day's orders when the row was last recomputed.
+      - name: net_paid
+        description: Sum of net_paid over the day's orders when the row was last recomputed.
+      - name: built_at
+        description: Time this row was last recomputed. Rows outside the lookback window keep an older time.
