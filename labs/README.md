@@ -28,5 +28,6 @@
 - [3회차 — Kafka 원문이 Iceberg Bronze에 보이기까지](session03/README.md)
 - [4회차 — Bronze 이력에서 Silver 현재 상태로](session04/README.md)
 - [5회차 — Silver 상태에서 Gold 지표로: dbt 모델과 데이터 테스트](session05/README.md)
+- [6회차 — 이미 보고한 숫자가 바뀔 때: 소급 정정·증분 재처리와 dbt 계약](session06/README.md)
 
-6회차 이후 자료는 각 수업 전에 이 저장소에 추가하고 Discord로 알립니다.
+7회차 이후 자료는 각 수업 전에 이 저장소에 추가하고 Discord로 알립니다.
