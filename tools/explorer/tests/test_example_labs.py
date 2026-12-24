@@ -41,6 +41,15 @@ SESSION05_LABS = {
     "5회차 · 새 사례 · demo.sh가 만든 s05- 키": "21장 · 실습 9",
 }
 
+# 6회차 1부 덱(18장)의 10~13장. 2부(1/1) 예제 6~8은 덱이 아직 없어 표기를 비워 둬요.
+SESSION06_PART1_LABS = {
+    "6회차 · 1부 · 지난 날짜 주문 · s06- 키의 주문일과 Gold 금액": "10장 · 실습 1",
+    "6회차 · 1부 · 소급 정정 · 2026-12-01 일별 Gold와 주문별 금액": "11장 · 실습 2",
+    "6회차 · 1부 · 보고했던 숫자 · 일별 Gold는 dbt 실행마다 새 snapshot": "11장 · 실습 3",
+    "6회차 · 1부 · 증분과 전체 · 날짜별 대조": "12장 · 실습 4",
+    "6회차 · 1부 · 증분 테이블 이력 · merge와 full-refresh": "13장 · 실습 5",
+}
+
 
 def example_names():
     # 회차 예제만 JSON 형식의 큰따옴표 줄이에요. 기본 예제는 표기를 붙이지 않아요.
@@ -72,7 +81,7 @@ class ExampleLabsTests(unittest.TestCase):
         for name in example_labs():
             with self.subTest(name=name):
                 self.assertIn(name, names)
-                self.assertRegex(name, r"^[2-5]회차 · ")
+                self.assertRegex(name, r"^([2-5]회차 · |6회차 · 1부 · )")
 
     def test_lab_format(self):
         for name, lab in example_labs().items():
@@ -113,6 +122,21 @@ class ExampleLabsTests(unittest.TestCase):
         ordered = [name for name in example_names() if name.startswith("5회차")]
         self.assertEqual(ordered, list(SESSION05_LABS))
         self.assertEqual([int(labs[name].rsplit(" ", 1)[1]) for name in ordered], list(range(1, 10)))
+
+    def test_session_six_part_one_labs_match_the_deck(self):
+        labs = example_labs()
+        self.assertEqual({name: lab for name, lab in labs.items() if name.startswith("6회차")}, SESSION06_PART1_LABS)
+        ordered = [name for name in example_names() if name.startswith("6회차 · 1부 · ")]
+        self.assertEqual(ordered, list(SESSION06_PART1_LABS))
+        self.assertEqual([int(labs[name].rsplit(" ", 1)[1]) for name in ordered], list(range(1, 6)))
+
+    def test_session_six_part_two_has_no_lab_yet(self):
+        # 표기가 없는 예제는 버튼에 이름만 보여요(if(lab)일 때만 표기 span을 붙임).
+        part2 = [name for name in example_names() if name.startswith("6회차 · 2부 · ")]
+        self.assertEqual(len(part2), 3)
+        for name in part2:
+            with self.subTest(name=name):
+                self.assertNotIn(name, example_labs())
 
     def test_button_shows_lab_and_keeps_name(self):
         self.assertIn("const lab=exampleLabs[name];if(lab)b.prepend(el('span',lab,'example-lab'));", HTML)
