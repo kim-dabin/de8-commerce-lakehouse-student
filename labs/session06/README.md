@@ -117,7 +117,7 @@ group by order_date
 
 ## 1부 · Explorer 대조와 예측
 
-조회마다 **예측 → 실행 → 대조** 순서로 진행합니다. Explorer의 시각은 UTC입니다(한국 시각 = UTC + 9시간).
+조회마다 **예측 → 실행 → 대조** 순서로 진행합니다. Explorer의 시각은 UTC입니다(한국 시각 = UTC + 9시간). 강사 화면은 아래 `./labs/session06/lab.sh`와 같은 순서·같은 SQL로 실행하고, 키는 `s06-class-…`처럼 다를 수 있습니다.
 
 ### 증분 테이블 처음 만들기
 
@@ -191,7 +191,7 @@ This model has an enforced contract that failed.
 
 - `definition_type`은 모델 SQL이 내는 타입, `contract_type`은 yml에 적은 타입입니다.
 - `mismatch_reason`은 세 가지입니다. `data type mismatch`(타입이 다름), `missing in definition`(yml에는 있는데 SQL에 없음), `missing in contract`(SQL에는 있는데 yml에 없음). 열 이름을 바꾸면(`contract-break rename`) 뒤의 두 줄이 함께 나옵니다.
-- 실패한 줄은 `ERROR creating sql table model`이고, 요약은 `Done. PASS=0 WARN=0 ERROR=1`입니다. 실행 전·뒤 `lake.silver.fct_payment`의 snapshot 번호가 같습니다. 테이블은 바뀌지 않았습니다.
+- 오류 줄은 `[ERROR]: in model fct_payment`와 `Compilation Error`이고, 요약은 `Done. PASS=0 WARN=0 ERROR=1`입니다. 실행 전·뒤 `lake.silver.fct_payment`의 snapshot 번호가 같습니다. 테이블은 바뀌지 않았습니다.
 
 짝 명령 `./labs/session06/lab.sh contract-ok`는 저장소 `dbt/` 그대로 `dbt build --select fct_payment`를 합니다. 계약을 통과해 테이블을 새로 만들고(새 snapshot, 같은 행) 그 모델의 테스트 4개를 돌립니다(`PASS=5`).
 
@@ -294,7 +294,7 @@ cp .env.example .env              # 처음 한 번만
 ./scripts/lab.sh -f compose.yaml -f compose.observers.yaml up -d --build --no-deps explorer
 ```
 
-마지막 줄은 Explorer를 오늘 예제가 들어간 화면으로 다시 띄웁니다. 브라우저에서 <http://localhost:28090>을 열고 **SQL** 탭의 **6회차** 버튼을 누릅니다. <<OUT:prep-times>>
+마지막 줄은 Explorer를 오늘 예제가 들어간 화면으로 다시 띄웁니다. 브라우저에서 <http://localhost:28090>을 열고 **SQL** 탭의 **6회차** 버튼을 누릅니다. 격리 환경에서 `./scripts/bootstrap.sh --no-build`는 51초, `./labs/session01/demo.sh`는 95초 걸렸습니다.
 
 ### 복습 단계 한눈에
 
@@ -324,21 +324,341 @@ cp .env.example .env              # 처음 한 번만
 | 20 | 테스트 그대로인지 | `./labs/session05/lab.sh test` | `Done. PASS=15 WARN=0 ERROR=0` | — |
 | 21 | 내 도메인 | 위 "내 도메인에 적용" | 기준 날짜·지난 날짜가 바뀌는 기간·다시 볼 기간 | — |
 
-<<OUT:step-times>>
+격리 실측 시간: `order`·`refund`·`cancel` 12\~16초(Bronze에 보일 때까지 7\~11초, Silver 갱신 1초, dbt build 4초), `incremental`·`full-refresh` 3\~4초, `trace`·`history`·`compare` 1초 안팎, `contract-break`·`contract-ok` 3초, `lineage` 2초.
 
 ### 명령별 출력 (실제 출력 발췌)
 
-<<OUT:outputs>>
+표의 기본 출력은 짧은 표입니다. 모든 필드가 필요하면 끝에 `--json`을 붙입니다(예: `./labs/session06/lab.sh compare --json`). snapshot 번호와 시각, 그리고 1회차·4회차·5회차 사례가 만든 다른 날짜(아래 2026-12-25)는 환경과 실행일마다 다릅니다.
+
+#### 1부
+
+**`./labs/session06/lab.sh incremental`** (처음)
+
+```text
+증분 실행: 테이블이 없어서 처음에는 모든 날짜를 만들었어요 · Done. PASS=1 WARN=0 ERROR=0 SKIP=0 · 3.5초
+증분 lake.session06.daily_settlement_incremental ↔ 전체 lake.gold.mart_daily_settlement 날짜별 대조 (SELECT만 했어요)
+날짜 3개: 같음 3 · 다름 0 · 증분에 없음 0 · 전체에 없음 0
+  order_date  결과  증분 net_paid  전체 net_paid  증분 refunded  전체 refunded  마지막 실행에서 다시 계산
+  2026-10-01  같음  100,000        100,000        0              0              예
+  2026-10-19  같음  250,000        250,000        50,000         50,000         예
+  2026-12-25  같음  145,000        145,000        55,000         55,000         예
+볼 곳: 모든 날짜가 같음이면 증분 테이블이 전체 계산과 맞아요.
+```
+
+볼 줄: 첫 줄의 `처음에는 모든 날짜를 만들었어요`와 `다름 0`. 이때는 1회차·4회차·5회차 사례의 날짜만 있습니다.
+
+**`./labs/session06/lab.sh s06-late-1 order`**
+
+```text
+지난 날짜 주문을 넣어요: s06-late-1-o1 (2026-12-01 03:00 UTC = 한국 시각 12:00), 결제 s06-late-1-p1 100,000원
+lake.bronze.orders에 s06-late-1-o1 이벤트 1개 보여요 (10.82초 기다림)
+lake.bronze.payments에 s06-late-1-p1 이벤트 1개 보여요 (0.04초 기다림)
+Silver 갱신 1초
+dbt build 4초 · Done. PASS=20 WARN=0 ERROR=0 SKIP=0
+주문 s06-late-1-o1 · 주문일 2026-12-01 (ordered_at 2026-12-01 03:00:00 UTC) · SELECT만 했어요
+  Silver 현재 상태  키             금액     status   is_deleted
+  결제              s06-late-1-p1  100,000  success  false
+주문 Gold mart_order_settlement: paid 100,000 · refunded 0 · net_paid 100,000
+일별 Gold mart_daily_settlement · 2026-12-01: 주문 1건 · paid 100,000 · refunded 0 · net_paid 100,000
+일별 Gold 마지막 snapshot: 47015588031618792 (2026-12-24 15:11:56 UTC)
+볼 곳: 일별 줄은 이 주문만이 아니라 같은 날짜 주문의 합이에요. 정정은 이 날짜 줄을 바꿔요.
+```
+
+볼 줄: `ordered_at 2026-12-01 03:00:00 UTC`와 `일별 Gold … 2026-12-01: 주문 1건 · paid 100,000`. 오늘 넣었지만 2026-12-01 줄이 생깁니다.
+
+**`./labs/session06/lab.sh incremental`** (지난 날짜 주문을 넣은 뒤)
+
+```text
+증분 실행: 다시 본 기간 2026-12-21 이후 주문일 (lookback_days 3) · Done. PASS=1 WARN=0 ERROR=0 SKIP=0 · 3.4초
+증분 lake.session06.daily_settlement_incremental ↔ 전체 lake.gold.mart_daily_settlement 날짜별 대조 (SELECT만 했어요)
+날짜 4개: 같음 3 · 다름 0 · 증분에 없음 1 · 전체에 없음 0
+  order_date  결과         증분 net_paid  전체 net_paid  증분 refunded  전체 refunded  마지막 실행에서 다시 계산
+  2026-12-01  증분에 없음  -              100,000        -              0              아니요
+  2026-10-01  같음         100,000        100,000        0              0              아니요
+  2026-10-19  같음         250,000        250,000        50,000         50,000         아니요
+  2026-12-25  같음         145,000        145,000        55,000         55,000         예
+볼 곳: 다름·증분에 없음인 날짜는 증분 테이블이 마지막으로 계산한 뒤 바뀌었는데 다시 계산되지 않았어요(다시 볼 기간 밖이거나, 정정 뒤 증분을 아직 안 돌림).
+      그 날짜까지 다시 보려면 ./labs/session06/lab.sh incremental --lookback 23 이상, 또는 ./labs/session06/lab.sh full-refresh
+```
+
+볼 줄: `2026-12-01  증분에 없음`과 `마지막 실행에서 다시 계산  아니요`. 다시 볼 기간(2026-12-21 이후)보다 오래된 날짜라 증분 실행이 그 줄을 만들지 않았습니다.
+
+**`./labs/session06/lab.sh full-refresh`**
+
+```text
+전체 재처리(--full-refresh): 증분 테이블을 처음부터 다시 만들었어요 · Done. PASS=1 WARN=0 ERROR=0 SKIP=0 · 2.9초
+증분 lake.session06.daily_settlement_incremental ↔ 전체 lake.gold.mart_daily_settlement 날짜별 대조 (SELECT만 했어요)
+날짜 4개: 같음 4 · 다름 0 · 증분에 없음 0 · 전체에 없음 0
+  order_date  결과  증분 net_paid  전체 net_paid  증분 refunded  전체 refunded  마지막 실행에서 다시 계산
+  2026-10-01  같음  100,000        100,000        0              0              예
+  2026-10-19  같음  250,000        250,000        50,000         50,000         예
+  2026-12-01  같음  100,000        100,000        0              0              예
+  2026-12-25  같음  145,000        145,000        55,000         55,000         예
+볼 곳: 모든 날짜가 같음이면 증분 테이블이 전체 계산과 맞아요.
+```
+
+볼 줄: `같음 4`. 모든 줄의 `마지막 실행에서 다시 계산`이 `예`입니다.
+
+**`./labs/session06/lab.sh s06-late-1 refund`**
+
+```text
+오늘 환불을 넣어요: s06-late-1-r1 30,000원 (결제 s06-late-1-p1, 주문일 2026-12-01)
+lake.bronze.refunds에 s06-late-1-r1 이벤트 1개 보여요 (6.53초 기다림)
+Silver 갱신 1초
+dbt build 4초 · Done. PASS=20 WARN=0 ERROR=0 SKIP=0
+주문 s06-late-1-o1 (주문일 2026-12-01) · 소급 정정 전후 (SELECT만 했어요)
+비교: 정정 전 snapshot 47015588031618792 (2026-12-24 15:11:56 UTC) → 지금 snapshot 582970081152615412 (2026-12-24 15:12:15 UTC)
+일별 Gold lake.gold.mart_daily_settlement · 2026-12-01:
+  열           정정 전  지금     차이
+  order_count  1        1        0
+  paid         100,000  100,000  0
+  refunded     0        30,000   +30,000
+  net_paid     100,000  70,000   -30,000
+주문 Gold mart_order_settlement · s06-late-1-o1: paid 100,000 · refunded 30,000 · net_paid 70,000
+바뀐 열 (2026-12-01): refunded 0 → 30,000, net_paid 100,000 → 70,000
+다른 날짜: 4일 중 바뀐 날짜 없음
+볼 곳: 정정은 오늘 들어왔는데 바뀐 줄은 지난 날짜 2026-12-01예요. 이 날짜 숫자를 이미 보고했다면 그 숫자가 바뀐 거예요.
+```
+
+볼 줄: `바뀐 열 (2026-12-01): refunded 0 → 30,000, net_paid 100,000 → 70,000`과 `다른 날짜: 4일 중 바뀐 날짜 없음`. 환불은 오늘 들어왔는데 바뀐 줄은 2026-12-01입니다(예측 1).
+
+**`./labs/session06/lab.sh incremental`** (환불 뒤)
+
+```text
+증분 실행: 다시 본 기간 2026-12-21 이후 주문일 (lookback_days 3) · Done. PASS=1 WARN=0 ERROR=0 SKIP=0 · 3.1초
+증분 lake.session06.daily_settlement_incremental ↔ 전체 lake.gold.mart_daily_settlement 날짜별 대조 (SELECT만 했어요)
+날짜 4개: 같음 3 · 다름 1 · 증분에 없음 0 · 전체에 없음 0
+  order_date  결과  증분 net_paid  전체 net_paid  증분 refunded  전체 refunded  마지막 실행에서 다시 계산
+  2026-12-01  다름  100,000        70,000         0              30,000         아니요
+  2026-10-01  같음  100,000        100,000        0              0              아니요
+  2026-10-19  같음  250,000        250,000        50,000         50,000         아니요
+  2026-12-25  같음  145,000        145,000        55,000         55,000         예
+볼 곳: 다름·증분에 없음인 날짜는 증분 테이블이 마지막으로 계산한 뒤 바뀌었는데 다시 계산되지 않았어요(다시 볼 기간 밖이거나, 정정 뒤 증분을 아직 안 돌림).
+      그 날짜까지 다시 보려면 ./labs/session06/lab.sh incremental --lookback 23 이상, 또는 ./labs/session06/lab.sh full-refresh
+```
+
+볼 줄: `2026-12-01  다름  100,000  70,000`. 증분 테이블은 환불 전 숫자를 그대로 갖고 있습니다(예측 2). 안내 줄의 `--lookback 23`이 이 날짜까지 닿는 최소 일수입니다.
+
+**`./labs/session06/lab.sh incremental --lookback 40`**
+
+```text
+증분 실행: 다시 본 기간 2026-11-14 이후 주문일 (lookback_days 40) · Done. PASS=1 WARN=0 ERROR=0 SKIP=0 · 3.2초
+증분 lake.session06.daily_settlement_incremental ↔ 전체 lake.gold.mart_daily_settlement 날짜별 대조 (SELECT만 했어요)
+날짜 4개: 같음 4 · 다름 0 · 증분에 없음 0 · 전체에 없음 0
+  order_date  결과  증분 net_paid  전체 net_paid  증분 refunded  전체 refunded  마지막 실행에서 다시 계산
+  2026-10-01  같음  100,000        100,000        0              0              아니요
+  2026-10-19  같음  250,000        250,000        50,000         50,000         아니요
+  2026-12-01  같음  70,000         70,000         30,000         30,000         예
+  2026-12-25  같음  145,000        145,000        55,000         55,000         예
+볼 곳: 모든 날짜가 같음이면 증분 테이블이 전체 계산과 맞아요.
+```
+
+볼 줄: `다시 본 기간 2026-11-14 이후`와 `2026-12-01  같음  70,000  70,000  …  예`.
+
+**`./labs/session06/lab.sh s06-late-1 cancel`**
+
+```text
+결제를 취소로 정정해요: s06-late-1-p1 status success → cancelled (주문일 2026-12-01)
+lake.bronze.payments에 s06-late-1-p1 이벤트 2개 보여요 (6.53초 기다림)
+Silver 갱신 1초
+dbt build 4초 · Done. PASS=20 WARN=0 ERROR=0 SKIP=0
+주문 s06-late-1-o1 (주문일 2026-12-01) · 소급 정정 전후 (SELECT만 했어요)
+비교: 정정 전 snapshot 582970081152615412 (2026-12-24 15:12:15 UTC) → 지금 snapshot 1095945046906933751 (2026-12-24 15:12:35 UTC)
+일별 Gold lake.gold.mart_daily_settlement · 2026-12-01:
+  열           정정 전  지금  차이
+  order_count  1        1     0
+  paid         100,000  0     -100,000
+  refunded     30,000   0     -30,000
+  net_paid     70,000   0     -70,000
+주문 Gold mart_order_settlement · s06-late-1-o1: paid 0 · refunded 0 · net_paid 0
+바뀐 열 (2026-12-01): paid 100,000 → 0, refunded 30,000 → 0, net_paid 70,000 → 0
+다른 날짜: 4일 중 바뀐 날짜 없음
+볼 곳: 정정은 오늘 들어왔는데 바뀐 줄은 지난 날짜 2026-12-01예요. 이 날짜 숫자를 이미 보고했다면 그 숫자가 바뀐 거예요.
+```
+
+볼 줄: `바뀐 열 (2026-12-01): paid 100,000 → 0, refunded 30,000 → 0, net_paid 70,000 → 0`. 환불 행은 남아 있지만 결제가 성공이 아니라 `refunded`에서도 빠집니다.
+
+**`./labs/session06/lab.sh compare`** (결제 취소 뒤, 증분 실행 전)
+
+```text
+증분 lake.session06.daily_settlement_incremental ↔ 전체 lake.gold.mart_daily_settlement 날짜별 대조 (SELECT만 했어요)
+날짜 4개: 같음 3 · 다름 1 · 증분에 없음 0 · 전체에 없음 0
+  order_date  결과  증분 net_paid  전체 net_paid  증분 refunded  전체 refunded  마지막 실행에서 다시 계산
+  2026-12-01  다름  70,000         0              30,000         0              예
+  2026-10-01  같음  100,000        100,000        0              0              아니요
+  2026-10-19  같음  250,000        250,000        50,000         50,000         아니요
+  2026-12-25  같음  145,000        145,000        55,000         55,000         예
+볼 곳: 다름·증분에 없음인 날짜는 증분 테이블이 마지막으로 계산한 뒤 바뀌었는데 다시 계산되지 않았어요(다시 볼 기간 밖이거나, 정정 뒤 증분을 아직 안 돌림).
+      그 날짜까지 다시 보려면 ./labs/session06/lab.sh incremental --lookback 23 이상, 또는 ./labs/session06/lab.sh full-refresh
+```
+
+볼 줄: `2026-12-01  다름  70,000  0`. 정정 뒤 증분을 아직 돌리지 않았습니다. `마지막 실행에서 다시 계산`이 `예`인 것은 직전 `--lookback 40` 실행이 그 줄을 계산했다는 뜻이고, 그 뒤에 원천이 바뀌었습니다.
+
+**`./labs/session06/lab.sh s06-late-1 history`**
+
+```text
+주문 s06-late-1-o1의 주문일 2026-12-01 · 일별 Gold를 dbt 실행(snapshot)마다 (VERSION AS OF로 SELECT만 했어요)
+  commit 시각(UTC)     snapshot_id          order_count  paid     refunded  net_paid
+  2026-12-24 15:08:53  7522498144355458879  -            -        -         -
+  2026-12-24 15:10:28  8168997600582825546  -            -        -         -
+  2026-12-24 15:10:48  8349735242434226959  -            -        -         -
+  2026-12-24 15:10:57  2389033043978271783  -            -        -         -
+  2026-12-24 15:11:16  3498948429919505024  -            -        -         -
+  2026-12-24 15:11:56  47015588031618792    1            100,000  0         100,000
+  2026-12-24 15:12:15  582970081152615412   1            100,000  30,000    70,000
+  2026-12-24 15:12:35  1095945046906933751  1            0        0         0
+볼 곳: 위에서 아래로 시간순이에요. 같은 날짜인데 dbt를 돌릴 때마다 숫자가 달라질 수 있어요. - 줄은 그때 이 날짜 행이 없었다는 뜻이에요.
+```
+
+볼 줄: 2026-12-01 줄이 `100,000` → `70,000` → `0`으로 바뀐 세 snapshot. `-` 줄은 이 주문을 넣기 전의 dbt 실행입니다. 위쪽 다섯 줄은 1회차·4회차·5회차 demo가 돌린 dbt build입니다.
+
+#### 2부
+
+**`./labs/session06/lab.sh contract-break type`**
+
+```text
+계약 깨 보기 (type): 임시 복사본의 fct_payment.sql에서 amount를 문자열로 바꿈 (cast(amount as string) amount)
+  바꾼 줄: select payment_id, order_id, cast(amount as string) amount, status
+  계약(dbt/models/silver/_silver__models.yml)은 그대로: amount data_type bigint
+dbt run --select fct_payment → Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1
+  [ERROR]: in model fct_payment (models/silver/fct_payment.sql)
+  Compilation Error in model fct_payment (models/silver/fct_payment.sql)
+  This model has an enforced contract that failed.
+  Please ensure the name, data_type, and number of columns in your contract match the columns in your model's definition.
+  | column_name | definition_type | contract_type | mismatch_reason    |
+  | ----------- | --------------- | ------------- | ------------------ |
+  | amount      | STRING_TYPE     | BIGINT_TYPE   | data type mismatch |
+lake.silver.fct_payment (SELECT만 했어요):
+           snapshot_id          commit 시각(UTC)     행 수  amount 합  amount 타입
+  실행 전  3894189626411038863  2026-12-24 15:12:34  7      700,000    bigint
+  실행 뒤  3894189626411038863  2026-12-24 15:12:34  7      700,000    bigint
+판정: 예상한 실패예요. 계약 검사에서 멈춰서 테이블을 바꾸지 않았어요(snapshot이 같아요).
+볼 곳: 표의 mismatch_reason 열과, 실행 전·뒤 snapshot_id가 같은 것. 저장소 dbt/는 바꾸지 않았으니 되돌릴 것이 없어요. 정상 실행은 ./labs/session06/lab.sh contract-ok
+```
+
+볼 줄: 표의 `amount | STRING_TYPE | BIGINT_TYPE | data type mismatch`와 실행 전·뒤 `snapshot_id`가 같은 두 줄(예측 3).
+
+**`./labs/session06/lab.sh contract-break rename`**
+
+```text
+계약 깨 보기 (rename): 임시 복사본의 fct_payment.sql에서 amount 열 이름을 amount_krw로 바꿈 (amount as amount_krw)
+  바꾼 줄: select payment_id, order_id, amount as amount_krw, status
+  계약(dbt/models/silver/_silver__models.yml)은 그대로: amount data_type bigint
+dbt run --select fct_payment → Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1
+  [ERROR]: in model fct_payment (models/silver/fct_payment.sql)
+  Compilation Error in model fct_payment (models/silver/fct_payment.sql)
+  This model has an enforced contract that failed.
+  | column_name | definition_type | contract_type | mismatch_reason       |
+  | ----------- | --------------- | ------------- | --------------------- |
+  | amount      |                 | BIGINT_TYPE   | missing in definition |
+  | amount_krw  | BIGINT_TYPE     |               | missing in contract   |
+lake.silver.fct_payment (SELECT만 했어요):
+           snapshot_id          commit 시각(UTC)     행 수  amount 합  amount 타입
+  실행 전  3894189626411038863  2026-12-24 15:12:34  7      700,000    bigint
+  실행 뒤  3894189626411038863  2026-12-24 15:12:34  7      700,000    bigint
+판정: 예상한 실패예요. 계약 검사에서 멈춰서 테이블을 바꾸지 않았어요(snapshot이 같아요).
+볼 곳: 표의 mismatch_reason 열과, 실행 전·뒤 snapshot_id가 같은 것. 저장소 dbt/는 바꾸지 않았으니 되돌릴 것이 없어요. 정상 실행은 ./labs/session06/lab.sh contract-ok
+```
+
+볼 줄: `missing in definition`(계약에는 있는데 SQL에 없음)과 `missing in contract`(SQL에는 있는데 계약에 없음) 두 줄.
+
+**`./labs/session06/lab.sh contract-ok`**
+
+```text
+계약 지키기: 저장소 dbt/ 그대로 dbt build --select fct_payment (모델 1개와 그 테스트)
+  1 of 5 OK created sql table model silver.fct_payment ........................... [OK in 0.17s]
+  2 of 5 PASS not_null_fct_payment_payment_id .................................... [PASS in 0.06s]
+  3 of 5 PASS relationships_fct_payment_order_id__order_id__ref_dim_order_ ....... [PASS in 0.08s]
+  4 of 5 PASS unique_fct_payment_payment_id ...................................... [PASS in 0.08s]
+  5 of 5 PASS relationships_fct_refund_payment_id__payment_id__ref_fct_payment_ .. [PASS in 0.08s]
+→ Done. PASS=5 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=5
+lake.silver.fct_payment (SELECT만 했어요):
+           snapshot_id          commit 시각(UTC)     행 수  amount 합  amount 타입
+  실행 전  3894189626411038863  2026-12-24 15:12:34  7      700,000    bigint
+  실행 뒤  4666034504099722242  2026-12-24 15:13:08  7      700,000    bigint
+판정: 계약을 통과해 테이블을 새로 만들었어요(새 snapshot). 행 수와 amount 합은 그대로예요.
+```
+
+볼 줄: `Done. PASS=5`(모델 1 + 테스트 4)와 새 `snapshot_id`. 행 수 7, `amount` 합 700,000은 그대로입니다.
+
+**`./labs/session06/lab.sh lineage fct_payment`**
+
+```text
+계보 silver.fct_payment (dbt manifest, 실행하지 않았어요)
+materialized table · role fact · 계약 enforced
+상류 (이 모델이 읽는 것, 가까운 순):
+  1단계  source silver.payments
+하류 (이 모델을 읽는 것, 가까운 순):
+  1단계  silver.fct_refund, gold.mart_order_settlement
+  2단계  gold.mart_daily_settlement
+계약 열 (이름 · data_type):
+  payment_id string, order_id string, amount bigint, status string
+테스트 4개: not_null_fct_payment_payment_id, relationships_fct_payment_order_id__order_id__ref_dim_order_, relationships_fct_refund_payment_id__payment_id__ref_fct_payment_, unique_fct_payment_payment_id
+오너: dbt에는 적지 않아요. 오너·용어·열 단위 계보는 카탈로그(OpenMetadata)가 정본이에요.
+볼 곳: 하류 목록이 이 모델의 열 모양을 바꾸면 영향받는 곳이에요. 계약은 그 모양을 테이블을 바꾸기 전에 지켜요.
+```
+
+볼 줄: 하류 1단계 `silver.fct_refund, gold.mart_order_settlement`와 2단계 `gold.mart_daily_settlement`. 1부의 결제 취소가 일별 줄까지 닿은 길입니다.
+
+**공통 기대값 확인** (1부·2부를 모두 마친 뒤)
+
+```text
+Silver 점검 (SELECT만 했어요. MERGE는 하지 않았어요)
+테이블    업무 키     Silver 행  키당 2행↑  삭제 표시  다음 MERGE insert / update / unchanged  Bronze 따라옴
+orders    order_id    7          0          0          0 / 0 / 7                               예
+payments  payment_id  7          0          0          0 / 0 / 7                               예
+refunds   refund_id   7          0          1          0 / 0 / 7                               예
+볼 곳: 키당 2행↑는 0이어야 해요. MERGE 직후라면 insert·update가 0이고 Bronze 따라옴이 예예요.
+
+모든 주문의 Gold를 Silver 현재 상태로 다시 계산해 대조했어요 (SELECT만 했어요)
+주문 7건: 같음 7 · 다름 0 · Gold에 없음 0 · Silver에 없음 0
+볼 곳: 같음만 있으면 Gold가 지금 Silver와 맞아요. Gold에 없음은 Silver 갱신 뒤 dbt build를 아직 안 돌린 주문이에요.
+```
+
+볼 줄: 4회차 `키당 2행↑` 0, 5회차 `다름 0`. 이어서 `./labs/session05/lab.sh dag`는 `source 3개 · 모델 5개 · 테스트 15개`, `./labs/session05/lab.sh test`는 `Done. PASS=15 WARN=0 ERROR=0 SKIP=0`, `./labs/session05/lab.sh rule`은 `PASS=1`로 5회차와 같습니다. 증분 모델은 공통 프로젝트에 들어가지 않았습니다.
+
 
 ### 시나리오 — 2026-12-01 일별 Gold와 증분 테이블 (실제 값)
 
-<<OUT:scenario>>
+위 순서대로 실행했을 때 2026-12-01 줄이 단계마다 어떻게 바뀌었는지입니다. 일별 Gold(전체 계산)는 dbt build마다, 증분 테이블은 `incremental`·`full-refresh`를 칠 때만 바뀝니다.
+
+| 단계 | 명령 | 원천 | 일별 Gold 2026-12-01 (paid / refunded / net_paid) | 증분 테이블 2026-12-01 | 대조 |
+|---|---|---|---|---|---|
+| 2 | `incremental` (처음) | — | 없음 | 없음 | 같음 3 |
+| 3 | `s06-late-1 order` | 주문 2026-12-01, 결제 100,000 | 100,000 / 0 / 100,000 | 없음 | — |
+| 4 | `incremental` | — | 그대로 | **없음**(다시 볼 기간 밖) | 증분에 없음 1 |
+| 5 | `full-refresh` | — | 그대로 | 100,000 / 0 / 100,000 | 같음 4 |
+| 6 | `s06-late-1 refund` | 환불 30,000 | 100,000 / **30,000** / **70,000** | 그대로 | — |
+| 7 | `incremental` | — | 그대로 | **100,000 / 0 / 100,000** | 다름 1 |
+| 8 | `incremental --lookback 40` | — | 그대로 | 100,000 / 30,000 / 70,000 | 같음 4 |
+| 9 | `s06-late-1 cancel` | 결제 status cancelled | **0 / 0 / 0** | 그대로 | — |
+| 10 | `compare` | — | 그대로 | 100,000 / 30,000 / 70,000 | 다름 1 |
+| 11 | `full-refresh` | — | 그대로 | 0 / 0 / 0 | 같음 4 |
+
+- 어느 단계에서도 dbt는 실패하지 않았습니다(`dbt build`는 매번 `PASS=20`, 증분 실행은 매번 `PASS=1`). 증분 테이블이 틀린 것은 대조로만 보였습니다.
+- 증분 실행(MERGE) 두 번은 snapshot이 앞 snapshot에 이어 붙었습니다(`parent_id` 있음, 추가 4행·삭제 4행). 다시 계산한 날짜는 1\~2개였지만, 행 4개가 파일 하나에 있어 파일 전체를 다시 썼습니다(7회차). `full-refresh` 뒤에는 snapshot이 1개만 남았습니다(`parent_id` 없음).
+- 끝난 뒤 Explorer `6회차 · 2부 · 계보를 데이터로`의 값: `s06-late-1-p1`이 `silver_status` cancelled, `core_amount` 100,000, `order_paid` 0, `daily_paid` 0.
 
 ### 자주 하는 실수와 나오는 안내
 
 틀리게 쳐도 데이터는 바뀌지 않습니다. 안내에 나온 명령을 저장소 폴더 맨 위에서 다시 칩니다.
 
-<<OUT:mistakes>>
+| 친 것 | 나오는 안내 (실제 출력) | 다시 칠 명령 |
+|---|---|---|
+| `scripts` 폴더 안에서 `./lab.sh incremental` | `scripts/lab.sh는 Docker Compose 래퍼라서 incremental 같은 회차 실습 명령을 받지 않습니다.` 다음 줄들에 `6회차 실습은 저장소 맨 위 폴더에서: ./labs/session06/lab.sh incremental` | `cd ..` 뒤 `./labs/session06/lab.sh incremental` |
+| `./labs/session06/lab.sh order s06-late-1` | `키를 먼저, 할 일을 뒤에 써요. 예: ./labs/session06/lab.sh s06-late-1 order` | `./labs/session06/lab.sh s06-late-1 order` |
+| `./labs/session06/lab.sh s06-late-1-o1 trace` | `'s06-late-1-o1'는 행 하나의 키예요. 끝의 o1를 뗀 앞부분만 넣어요.` | `./labs/session06/lab.sh s06-late-1 trace` |
+| `./labs/session06/lab.sh s06-late-1 order` (두 번째) | `s06-late-1 키는 이미 있어요. 다른 키로 넣어요. 예: ./labs/session06/lab.sh s06-late-1-2 order` | `./labs/session06/lab.sh s06-late-2 order` |
+| `./labs/session06/lab.sh s06-late-1 refund` (두 번째) | `s06-late-1-r1 환불은 이미 넣었어요. 새 키로 처음부터 해요.` | 새 키로 `order`부터 |
+| `./labs/session06/lab.sh s06-late-9 refund` (order 전) | `s06-late-9-o1이 원천에 없어요. 먼저 ./labs/session06/lab.sh s06-late-9 order` | 안내의 `order` |
+| `./labs/session06/lab.sh incremental 40` | `incremental 뒤에는 아무것도 없거나 --lookback 일수만 와요. 예: ./labs/session06/lab.sh incremental --lookback 40` | `./labs/session06/lab.sh incremental --lookback 40` |
+| `./labs/session06/lab.sh contract-break` | `contract-break 뒤에는 type 또는 rename을 넣어요.` | `./labs/session06/lab.sh contract-break type` |
+| `./labs/session06/lab.sh lineage lake.silver.payments` | `'lake.silver.payments'은 dbt 모델이 아니에요. 모델: dim_order fct_payment fct_refund mart_order_settlement mart_daily_settlement` | `./labs/session06/lab.sh lineage fct_payment` |
+| `./labs/session06/lab.sh lake.gold.mart_daily_settlement` | `'lake.gold.mart_daily_settlement'는 할 일도 키도 아니에요. 키는 s06-late-1처럼 …` 다음에 사용법 | 사용법에서 할 일을 고름 |
+
+`./labs/session06/lab.sh lineage lake.gold.mart_daily_settlement`처럼 모델 앞에 `lake.gold.`를 붙이면 떼고 실행합니다. `cd labs/session06` 안에서 `./lab.sh compare`를 쳐도 도구가 저장소 맨 위로 옮겨 가서 실행하지만, 다른 회차 도구와 헷갈리지 않게 맨 위에서 칩니다.
+
+**한국 시각 0시\~9시에 실행하면** 다시 볼 기간의 "오늘"이 하루 늦습니다. Spark의 `current_date()`는 UTC 날짜이고 주문일(`order_date`)은 서울 날짜라서, 이 시간대에는 오늘 주문일이 UTC 오늘보다 하루 앞서 `days_ago`가 `-1`로 나옵니다(격리 실측 00:11 KST, 주문일 2026-12-25, UTC 날짜 2026-12-24). 다시 볼 기간 안에 들어가므로 결과는 같지만, 안내 줄의 `다시 본 기간 2026-12-21 이후`는 UTC 기준입니다.
 
 인자 없이 `./labs/session06/lab.sh`만 치면 1부·2부 사용법이 나옵니다.
 

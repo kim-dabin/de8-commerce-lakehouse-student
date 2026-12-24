@@ -53,7 +53,7 @@ class LabShTests(unittest.TestCase):
         cases = {('order', 's06-late-1'): './labs/session06/lab.sh s06-late-1 order',
                  ('s06-late-1-o1', 'trace'): './labs/session06/lab.sh s06-late-1 trace',
                  ('lake.gold.mart_daily_settlement',): 's06-late-1처럼',
-                 ('lineage', 'lake.silver.payments'): './labs/session06/lab.sh lineage fct_payment',
+                 ('lineage', 'lake.silver.payments'): "'lake.silver.payments'은 dbt 모델이 아니에요",
                  ('s06-late-1',): './labs/session06/lab.sh s06-late-1 order',
                  ('incremental', '3'): './labs/session06/lab.sh incremental --lookback 40',
                  ('contract-break',): './labs/session06/lab.sh contract-break type',
