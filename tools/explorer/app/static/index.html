@@ -158,6 +158,11 @@ const exampleLabs={
  "5회차 · 일별 마트 · 주문 마트 합계와 대조": "19장 · 실습 7",
  "5회차 · 테스트 규칙을 SQL로 · 0행이면 통과": "20장 · 실습 8",
  "5회차 · 새 사례 · demo.sh가 만든 s05- 키": "21장 · 실습 9",
+ "6회차 · 1부 · 지난 날짜 주문 · s06- 키의 주문일과 Gold 금액": "10장 · 실습 1",
+ "6회차 · 1부 · 소급 정정 · 2026-12-01 일별 Gold와 주문별 금액": "11장 · 실습 2",
+ "6회차 · 1부 · 보고했던 숫자 · 일별 Gold는 dbt 실행마다 새 snapshot": "11장 · 실습 3",
+ "6회차 · 1부 · 증분과 전체 · 날짜별 대조": "12장 · 실습 4",
+ "6회차 · 1부 · 증분 테이블 이력 · merge와 full-refresh": "13장 · 실습 5",
 };
 const exampleGroups=new Map([['기본',[]]]);
 examples.forEach(([name,sql])=>{const m=/^(\d+)회차 · /.exec(name),key=m?m[1]+'회차':'기본';if(!exampleGroups.has(key))exampleGroups.set(key,[]);const b=button(m?name.slice(m[0].length):name,()=>{$('editor').value=sql;$('editor').focus();const note=$('example-note');note.textContent=exampleNotes[name]||'';note.hidden=!note.textContent;});const lab=exampleLabs[name];if(lab)b.prepend(el('span',lab,'example-lab'));b.title=(lab?lab+'\n':'')+name+'\n\n'+sql;exampleGroups.get(key).push(b);});
