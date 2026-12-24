@@ -58,12 +58,13 @@ case "$first" in
     exec "${part2[@]}" contract-ok ;;
   lineage)
     [[ $# -ge 1 ]] || fail '모델 이름 하나를 넣어요. 예: ./labs/session06/lab.sh lineage fct_payment' "모델: $models"
+    typed="$1"
     model="$1"
     shift
     json_only "$@"
     # lake.silver.fct_payment, silver.fct_payment and gold.mart_daily_settlement also work.
     model="${model#lake.}"; model="${model#gold.}"; model="${model#silver.}"
-    [[ " $models " == *" $model "* ]] || fail "'$model'은 dbt 모델이 아니에요. 모델: $models" \
+    [[ " $models " == *" $model "* ]] || fail "'$typed'은 dbt 모델이 아니에요. 모델: $models" \
       '예: ./labs/session06/lab.sh lineage fct_payment (Silver 현재 상태 orders·payments·refunds는 dbt 밖의 source예요)'
     exec "${part2[@]}" lineage "$model" "$@" ;;
   order|refund|cancel|trace|history)
