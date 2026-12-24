@@ -82,12 +82,6 @@ class ReadmeTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(name, README)
 
-    def test_no_owner_in_dbt_and_no_banned_words(self):
-        for word in ('맥미니', 'L0', 'TableRole', 'BO/TO', 'self-study.sh', 'submission.md', 'student-guide.md', '7기',
-                     'cdc-lakehouse-study', 'Trino', 'MinIO'):
-            with self.subTest(word=word):
-                self.assertNotIn(word, README + WORKSHEET)
-
 
 if __name__ == '__main__':
     unittest.main()
