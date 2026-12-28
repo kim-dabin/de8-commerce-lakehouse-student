@@ -163,6 +163,9 @@ const exampleLabs={
  "6회차 · 1부 · 보고했던 숫자 · 일별 Gold는 dbt 실행마다 새 snapshot": "11장 · 실습 3",
  "6회차 · 1부 · 증분과 전체 · 날짜별 대조": "12장 · 실습 4",
  "6회차 · 1부 · 증분 테이블 이력 · merge와 full-refresh": "13장 · 실습 5",
+ "6회차 · 2부 · 계약이 지키는 열 · fct_payment 열 이름과 타입": "24장 · 실습 6",
+ "6회차 · 2부 · 계약 실패 전후 · fct_payment snapshot": "24장 · 실습 7",
+ "6회차 · 2부 · 계보를 데이터로 · 결제 한 건이 닿는 Gold 행": "26장 · 실습 8",
 };
 const exampleGroups=new Map([['기본',[]]]);
 examples.forEach(([name,sql])=>{const m=/^(\d+)회차 · /.exec(name),key=m?m[1]+'회차':'기본';if(!exampleGroups.has(key))exampleGroups.set(key,[]);const b=button(m?name.slice(m[0].length):name,()=>{$('editor').value=sql;$('editor').focus();const note=$('example-note');note.textContent=exampleNotes[name]||'';note.hidden=!note.textContent;});const lab=exampleLabs[name];if(lab)b.prepend(el('span',lab,'example-lab'));b.title=(lab?lab+'\n':'')+name+'\n\n'+sql;exampleGroups.get(key).push(b);});
